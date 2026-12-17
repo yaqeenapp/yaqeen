@@ -391,7 +391,7 @@ function drawCalendar(){
   const off=(days[0].getDay()+1)%7;
   const WD=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
   $('cGrid').innerHTML=WD.map(w=>`<div class="wd">${w.replace('ال','').slice(0,5)}</div>`).join('')+'<div></div>'.repeat(off)+days.map(dd=>{const x=hp(dd),ok=OCC[x.m+'-'+x.d],wh=x.d>=13&&x.d<=15&&!(x.m===12)&&x.m!==9;
-    return `<div class="d${dkey(dd)===tk?' tod':''}${ok?' ev':''}${wh?' wh':''}" title="${ok?esc(ok):wh?'من الأيام البيض':''}"><b>${ar(x.d)}</b>${ok?'<i></i>':''}<small>${ar(dd.getDate())} ${x.d===1||dd.getDate()===1?new Intl.DateTimeFormat('ar-EG',{month:'short'}).format(dd):''}</small></div>`}).join('');
+    return `<div class="d${dkey(dd)===tk?' tod':''}${ok?' ev':''}${wh?' wh':''}" title="${ok?esc(ok):wh?'من الأيام البيض':''}"><div class="hd"><b>${ar(x.d)}</b><span>${HM[x.m-1]}</span>${ok?'<i></i>':''}</div><small>${ar(dd.getDate())} ${x.d===1||dd.getDate()===1?new Intl.DateTimeFormat('ar-EG',{month:'short'}).format(dd):''}</small></div>`}).join('');
   const ev=[];days.forEach(dd=>{const x=hp(dd),o=OCC[x.m+'-'+x.d];if(o&&!(o==='أيام التشريق'&&x.d!==11))ev.push([o==='أيام التشريق'?'أيام التشريق (١١–١٣)':o,dd])});
   if(h.m!==9&&h.m!==12){const w=days.filter(dd=>hp(dd).d===13)[0];if(w)ev.push(['الأيام البيض (١٣–١٥) — يُستحب صيامها',w])}
   const df=new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long'});
