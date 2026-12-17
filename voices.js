@@ -1,0 +1,1 @@
+window.VOICES=[{"id": "v1", "name": "صوت تجريبي ١", "fajr": true}, {"id": "v2", "name": "صوت تجريبي ٢", "fajr": true}, {"id": "v3", "name": "صوت تجريبي ٣", "fajr": true}];
