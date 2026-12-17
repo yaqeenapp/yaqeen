@@ -1,5 +1,5 @@
-const C='yaqeen-v1';
-const CORE=['./','index.html','quran.json','adhan.min.js','native.js','app.js','data.js','voices.js','manifest.webmanifest','icons/icon-192.png','audio/reminder.mp3'];
+const C='yaqeen-v2';
+const CORE=['./','index.html','quran.json','adhan.min.js','native.js','app.js','data.js','voices.js','pages.js','manifest.webmanifest','icons/icon-192.png','audio/reminder.mp3'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);

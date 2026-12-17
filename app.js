@@ -65,45 +65,91 @@ $('sForm').addEventListener('submit',async e=>{
   $('qRes').innerHTML='<p>جارٍ البحث في الآيات…</p>';
   let data;try{data=await loadQ(n=>{$('qRes').innerHTML=`<p>جارٍ تحميل المصحف… ${ar(Math.round(n/1024))} ك.ب</p>`})}catch(x){$('qRes').innerHTML='<p>تعذّر تحميل المصحف.</p>';return}
   const out=[];data.forEach((s,si)=>s[3].forEach((v,vi)=>{if(out.length<200&&norm(v).includes(f))out.push([si,vi,v])}));
-  $('qRes').innerHTML=`<p><b>${ar(out.length)}${out.length===200?'+':''}</b> نتيجة في الآيات لـ «${esc(term)}»</p>`+out.map(([si,vi,v])=>`<a href="#surah-${si+1}" data-a="${vi}"><small>${esc(data[si][0])} · ${ar(vi+1)}</small><div class="q">${esc(v)}</div></a>`).join('');
+  $('qRes').innerHTML=`<p><b>${ar(out.length)}${out.length===200?'+':''}</b> نتيجة في الآيات لـ «${esc(term)}»</p>`+out.map(([si,vi,v])=>`<a href="#surah-${si+1}" data-s="${si+1}" data-a="${vi}"><small>${esc(data[si][0])} · ${ar(vi+1)}</small><div class="q">${esc(v)}</div></a>`).join('');
 });
-$('qRes').addEventListener('click',e=>{const a=e.target.closest('a[data-a]');if(a)pendingAyah=+a.dataset.a});
+$('qRes').addEventListener('click',e=>{const a=e.target.closest('a[data-a]');if(a)pendingAyah={s:+a.dataset.s,a:+a.dataset.a}});
 
-/* ============ Reader ============ */
-let cur=1,selA=null,fs=st.get('fs',28);
+/* ============ Mushaf reader: 604 pages, swipe left/right ============ */
+const PG=window.PAGES.p.map(([s,a])=>[s,a-1]),JZ=window.PAGES.j.map(([s,a])=>[s,a-1]);
+const cmpA=(s1,a1,s2,a2)=>s1-s2||a1-a2;
+function findIn(L,s,a){let lo=0,hi=L.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(cmpA(L[m][0],L[m][1],s,a)<=0)lo=m;else hi=m-1}return lo+1}
+const pageOf=(s,a)=>findIn(PG,s,a),juzOf=(s,a)=>findIn(JZ,s,a);
+function ayahsOf(p){const out=[];let [s,a]=PG[p-1];const end=PG[p]||[115,0];while(cmpA(s,a,end[0],end[1])<0){out.push([s,a]);a++;if(a>=META[s-1][2]){s++;a=0;if(s>114)break}}return out}
+let curP=1,curS=1,cur=1,selA=null,flash=null,flipDir='',fs=st.get('fs',26);
 const applyFs=()=>document.documentElement.style.setProperty('--fs',fs+'px');applyFs();
 $('fsUp').onclick=()=>{fs=Math.min(44,fs+2);st.set('fs',fs);applyFs()};
 $('fsDn').onclick=()=>{fs=Math.max(18,fs-2);st.set('fs',fs);applyFs()};
-async function openSurah(n){
-  cur=n;const m=META[n-1];selA=null;$('aBar').hidden=true;
-  $('rName').textContent='سورة '+m[0];
-  $('rInfo').textContent=`${m[1]==='k'?'مكية':'مدنية'} · ${ar(m[2])} آية · ترتيبها ${ar(n)}`;
-  $('rTf').href='#tafsir-'+n;
-  $('rPrev').hidden=n===1;$('rPrev').href='#surah-'+(n-1);$('rPrev').textContent='→ '+(n>1?META[n-2][0]:'');
-  $('rNext').hidden=n===114;$('rNext').href='#surah-'+(n+1);$('rNext').textContent=(n<114?META[n][0]:'')+' ←';
-  syncReaderPlay();
-  $('rBody').innerHTML='<div class="loading" id="rLoad">جارٍ تحميل المصحف…</div>';
+const getMark=()=>{const l=st.get('last',null);if(l&&l.p==null)l.p=pageOf(l.s,l.a);return l};
+function goPage(p,dir){p=Math.min(604,Math.max(1,p));flipDir=dir||'';if(location.hash==='#page-'+p)renderPage(p);else location.replace('#page-'+p)}
+async function renderPage(p){
+  curP=p;selA=null;$('aBar').hidden=true;
+  const list=ayahsOf(p),surahs=[...new Set(list.map(x=>x[0]))];
+  if(!surahs.includes(curS))curS=list[0][0];cur=curS;
+  st.set('lastPage',p);
+  $('rName').textContent='سورة '+META[curS-1][0];
+  $('rInfo').textContent=`الجزء ${ar(juzOf(list[0][0],list[0][1]))} · صفحة ${ar(p)}`;
+  $('rTf').href='#tafsir-'+curS;
+  $('goL').textContent='اذهب للآية في سورة '+META[curS-1][0];$('goIn').max=META[curS-1][2];$('goIn').placeholder='١ – '+ar(META[curS-1][2]);
+  $('pNum').textContent=`صفحة ${ar(p)} من ٦٠٤`;$('pPrev').disabled=p===1;$('pNext').disabled=p===604;
+  syncReaderPlay();syncMarkBtn();
+  if(!Q)$('rBody').innerHTML='<div class="loading" id="rLoad">جارٍ تحميل المصحف…</div>';
   let data;try{data=await loadQ(b=>{const l=$('rLoad');if(l)l.textContent=`جارٍ تحميل المصحف… ${ar(Math.round(b/1024))} من ${ar(1320)} ك.ب`})}
   catch(e){$('rBody').innerHTML='<div class="loading">تعذّر تحميل المصحف. حدّث الصفحة وحاول مرة أخرى.</div>';return}
-  if(cur!==n)return;
-  const s=data[n-1],last=st.get('last',null),notes=st.get('notes',{});
-  const v=s[3].map((t,i)=>`<span class="ay${last&&last.s===n&&last.a===i?' last':''}" data-i="${i}">${esc(t)} <span class="mk">﴿${ar(i+1)}﴾${notes[n+':'+i]?'✎':''}</span></span>`).join(' ');
-  $('rBody').innerHTML=`<div class="page q"><div class="sname">سورة ${esc(s[0])}</div>${n!==1&&n!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}<div class="text">${v}</div></div>`;
-  const go=pendingAyah!=null?pendingAyah:(last&&last.s===n?last.a:null);const fromSearch=pendingAyah!=null;pendingAyah=null;
-  if(go!=null){const el=$('rBody').querySelector(`[data-i="${go}"]`);if(el){el.scrollIntoView({block:'center'});if(fromSearch)el.classList.add('sel')}}else scrollTo(0,0);
+  if(curP!==p)return;
+  const mk=getMark(),notes=st.get('notes',{});let html='',open=false;
+  const close=()=>{if(open){html+='</div>';open=false}};
+  for(const [s,a] of list){
+    if(a===0){close();html+=`<div class="sname">سورة ${esc(META[s-1][0])}</div>`+(s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':'')}
+    if(!open){html+='<div class="text">';open=true}
+    const cls=(mk&&mk.s===s&&mk.a===a?' last':'')+(flash&&flash.s===s&&flash.a===a?' flash':'');
+    html+=`<span class="ay${cls}" data-s="${s}" data-i="${a}">${esc(data[s-1][3][a])} <span class="mk">﴿${ar(a+1)}﴾${notes[s+':'+a]?'✎':''}</span></span> `;
+  }
+  close();
+  const sn=surahs.map(s=>'سورة '+META[s-1][0]).join(' · ');
+  $('rBody').innerHTML=`<div class="mushaf q${flipDir?' go-'+flipDir:''}">${mk&&mk.p===p?'<i class="ribbon" title="علامة القراءة"></i>':''}<div class="pgh"><span>${esc(sn)}</span><span>الجزء ${ar(juzOf(list[0][0],list[0][1]))}</span></div>${html}<div class="pfoot">${ar(p)}</div></div>`;
+  flipDir='';
+  const f=flash&&$('rBody').querySelector('.ay.flash');flash=null;
+  if(f)f.scrollIntoView({block:'center'});else scrollTo(0,0);
 }
+function openSurahRoute(n){
+  let s=n,a=0;if(pendingAyah){s=pendingAyah.s;a=pendingAyah.a;flash={s,a};pendingAyah=null}
+  curS=s;location.replace('#page-'+pageOf(s,a));
+}
+function openSurah(n){if(view()==='surah')renderPage(curP)}
+/* select an ayah */
 $('rBody').addEventListener('click',e=>{
   const a=e.target.closest('.ay');if(!a)return;
   $('rBody').querySelectorAll('.ay.sel').forEach(x=>x.classList.remove('sel'));
-  a.classList.add('sel');selA=+a.dataset.i;
-  $('aBarT').textContent=`${META[cur-1][0]} · الآية ${ar(selA+1)}`;$('aBar').hidden=false;
+  a.classList.add('sel');selA={s:+a.dataset.s,a:+a.dataset.i};
+  $('aBarT').textContent=`سورة ${META[selA.s-1][0]} · الآية ${ar(selA.a+1)}`;$('aBar').hidden=false;
 });
 $('aX').onclick=()=>{$('aBar').hidden=true;$('rBody').querySelectorAll('.ay.sel').forEach(x=>x.classList.remove('sel'))};
-$('aMark').onclick=()=>{st.set('last',{s:cur,a:selA});$('rBody').querySelectorAll('.ay.last').forEach(x=>x.classList.remove('last'));$('rBody').querySelector(`[data-i="${selA}"]`)?.classList.add('last');toast('تم حفظ موضع القراءة')};
-$('aCopy').onclick=async()=>{try{await navigator.clipboard.writeText(`${Q[cur-1][3][selA]} ﴿${META[cur-1][0]}: ${ar(selA+1)}﴾`);toast('تم نسخ الآية')}catch(e){toast('تعذّر النسخ هنا')}};
-$('aTf').onclick=()=>openSheet(cur,selA);
-$('rPlay').onclick=()=>{if(PL.s===cur&&!qa.paused)qa.pause();else playSurah(cur)};
-function syncReaderPlay(){$('rPlay').textContent=PL.s===cur&&!qa.paused?'❚❚ إيقاف مؤقت':'▶ استماع'}
+function setMark(s,a){st.set('last',{s,a,p:pageOf(s,a),at:Date.now()});renderPage(curP);toast(`تم وضع علامة القراءة: سورة ${META[s-1][0]} · الآية ${ar(a+1)}`)}
+$('aMark').onclick=()=>{if(selA)setMark(selA.s,selA.a)};
+$('rMark').onclick=()=>{const m=getMark();if(m&&m.p===curP&&!selA){st.set('last',null);renderPage(curP);toast('اتشالت علامة القراءة');return}
+  const x=selA||{s:ayahsOf(curP)[0][0],a:ayahsOf(curP)[0][1]};setMark(x.s,x.a)};
+function syncMarkBtn(){const m=getMark(),on=m&&m.p===curP;$('rMark').classList.toggle('on',!!on);$('rMarkT').textContent=on?'العلامة هنا':'علامة';$('rMark').setAttribute('aria-label',on?'شيل علامة القراءة':'ضع علامة وقفت هنا')}
+$('aCopy').onclick=async()=>{if(!selA)return;try{await navigator.clipboard.writeText(`${Q[selA.s-1][3][selA.a]} ﴿${META[selA.s-1][0]}: ${ar(selA.a+1)}﴾`);toast('تم نسخ الآية')}catch(e){toast('تعذّر النسخ هنا')}};
+$('aTf').onclick=()=>{if(selA)openSheet(selA.s,selA.a)};
+$('rPlay').onclick=()=>{if(PL.s===curS&&!qa.paused)qa.pause();else playSurah(curS)};
+function syncReaderPlay(){$('rPlay').textContent=PL.s===curS&&!qa.paused?'❚❚ إيقاف مؤقت':'▶ استماع'}
+/* go to ayah number inside the current surah */
+$('goForm').addEventListener('submit',e=>{e.preventDefault();const n=parseInt($('goIn').value,10),max=META[curS-1][2];
+  if(!(n>=1&&n<=max)){toast(`اكتب رقم من ١ لـ ${ar(max)}`);return}
+  flash={s:curS,a:n-1};$('goIn').value='';$('goIn').blur();goPage(pageOf(curS,n-1))});
+/* page flipping: Arabic mushaf — next page is to the left */
+$('pNext').onclick=()=>goPage(curP+1,'next');$('pPrev').onclick=()=>goPage(curP-1,'prev');
+let tx=null,ty=0;
+$('rBody').addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+$('rBody').addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){if(dx>0)goPage(curP+1,'next');else goPage(curP-1,'prev')}},{passive:true});
+addEventListener('keydown',e=>{if(view()!=='surah'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+  if(e.key==='ArrowLeft')goPage(curP+1,'next');else if(e.key==='ArrowRight')goPage(curP-1,'prev')});
+/* quran index helpers */
+function drawContinue(){const m=getMark(),lp=st.get('lastPage',null);
+  if(m){$('qCont').hidden=false;$('qCont').innerHTML=`<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg><span>علامة القراءة: سورة ${esc(META[m.s-1][0])} · الآية ${ar(m.a+1)} · صفحة ${ar(m.p)}</span><a href="#page-${m.p}">أكمل القراءة</a>`}
+  else if(lp){$('qCont').hidden=false;$('qCont').innerHTML=`<span>آخر صفحة فتحتها: ${ar(lp)}</span><a href="#page-${lp}">افتحها</a>`}else $('qCont').hidden=true}
+$('pgForm').addEventListener('submit',e=>{e.preventDefault();const n=parseInt($('pgIn').value,10);if(!(n>=1&&n<=604)){toast('اكتب رقم صفحة من ١ لـ ٦٠٤');return}$('pgIn').value='';goPage(n)});
 
 /* ============ Tafsir + notes ============ */
 const TF={};
@@ -127,8 +173,8 @@ async function openSheet(s,i){
 function saveNote(s,i,t){const n=st.get('notes',{});const k=s+':'+i;if(t.trim())n[k]={t:t.trim(),at:Date.now()};else delete n[k];st.set('notes',n)}
 $('shX').onclick=()=>{$('sheet').hidden=true};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true});
-$('shSave').onclick=()=>{saveNote(shS,shI,$('shN').value);$('sheet').hidden=true;toast('تم حفظ تدبّرك');if(view()==='surah')openSurah(cur)};
-$('shDel').onclick=()=>{saveNote(shS,shI,'');$('sheet').hidden=true;toast('تم الحذف');if(view()==='surah')openSurah(cur)};
+$('shSave').onclick=()=>{saveNote(shS,shI,$('shN').value);$('sheet').hidden=true;toast('تم حفظ تدبّرك');if(view()==='surah')renderPage(curP)};
+$('shDel').onclick=()=>{saveNote(shS,shI,'');$('sheet').hidden=true;toast('تم الحذف');if(view()==='surah')renderPage(curP)};
 function drawTafsirIndex(){
   $('nCount').textContent=ar(Object.keys(st.get('notes',{})).length);
   $('tfGrid').innerHTML=META.map((m,i)=>surahCard(i,'#tafsir-'+(i+1),false)).join('');
@@ -245,7 +291,19 @@ $('aList').addEventListener('click',e=>{
 /* ============ Tasbeeh ============ */
 const DH=['سُبْحَانَ اللَّه','الْحَمْدُ لِلَّه','اللَّهُ أَكْبَر','لَا إِلَهَ إِلَّا اللَّه','أَسْتَغْفِرُ اللَّه','سُبْحَانَ اللَّهِ وَبِحَمْدِه','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّه','اللَّهُمَّ صَلِّ عَلَى مُحَمَّد'];
 const AFTER=[[0,33],[1,33],[2,34]];
-let T={d:0,goal:33,n:0,rounds:0,after:-1,...st.get('ts',{})};
+let T={d:0,goal:33,n:0,rounds:0,after:-1,style:'counter',...st.get('ts',{})};
+const NB=33;
+(function drawBeads(){
+  const cx=160,cy=168,R=128,gap=34,out=[];
+  out.push(`<defs><radialGradient id="bG" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#2f7d74"/><stop offset=".55" stop-color="#0b4f4a"/><stop offset="1" stop-color="#012b28"/></radialGradient><radialGradient id="bY" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff3c9"/><stop offset=".5" stop-color="#E3B65A"/><stop offset="1" stop-color="#9a6f1c"/></radialGradient></defs>`);
+  const pts=[];for(let i=0;i<NB;i++){const ang=(90+gap/2+i*(360-gap)/(NB-1))*Math.PI/180;pts.push([cx+R*Math.cos(ang),cy+R*Math.sin(ang)])}
+  out.push(`<path d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#b8a27a" stroke-width="2"/>`);
+  out.push(`<path d="M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}L${cx} ${cy+R+26}L${pts[NB-1][0].toFixed(1)} ${pts[NB-1][1].toFixed(1)}" fill="none" stroke="#b8a27a" stroke-width="2"/>`);
+  out.push(`<g stroke="#9a6f1c" stroke-width="2.4" stroke-linecap="round">${[-8,-4,0,4,8].map(x=>`<path d="M${cx} ${cy+R+50}Q${cx+x*1.4} ${cy+R+80} ${cx+x*2.2} ${cy+R+104}"/>`).join('')}</g>`);
+  out.push(`<ellipse cx="${cx}" cy="${cy+R+36}" rx="12" ry="20" fill="url(#bY)"/>`);
+  pts.forEach((p,i)=>out.push(`<circle class="bead" data-b="${i}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11.5" fill="url(#bG)" style="transform-origin:${p[0].toFixed(1)}px ${p[1].toFixed(1)}px"/>`));
+  $('tBeadSvg').innerHTML=out.join('');
+})();
 function tsDay(){const s=st.get('tsd',{});return s.day===dkey()?s:{day:dkey(),n:0}}
 function drawTasbeeh(){
   $('tDh').innerHTML=DH.map((d,i)=>`<button class="chip${i===T.d?' on':''}" data-d="${i}">${d}</button>`).join('');
@@ -253,22 +311,31 @@ function drawTasbeeh(){
   $('tAfter').textContent=T.after>=0?'إنهاء وضع بعد الصلاة':'تسبيح بعد الصلاة (٣٣/٣٣/٣٤)';
   tsUI();
 }
-function tsUI(){
+function tsUI(hit){
+  const beads=T.style==='beads';$('tBeads').hidden=!beads;$('tTap').hidden=beads;
+  $('tSt').querySelectorAll('[data-st]').forEach(b=>{const on=b.dataset.st===(beads?'beads':'counter');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const k=T.n===0?0:((T.n-1)%NB)+1;
+  $('tBeadSvg').querySelectorAll('.bead').forEach((c,i)=>{c.setAttribute('fill',i<k?'url(#bY)':'url(#bG)');c.classList.remove('hit')});
+  if(hit&&k){const c=$('tBeadSvg').querySelector(`[data-b="${k-1}"]`);if(c){void c.getBBox();c.classList.add('hit')}}
+  $('tbCount').textContent=ar(T.n);$('tbText').textContent=DH[T.d];
+  $('tbGoal').textContent=T.after>=0?`بعد الصلاة · ${ar(T.after+1)} من ٣`:(T.goal?'الهدف '+ar(T.goal):'عدّ مفتوح')+' · السبحة ٣٣ خرزة';
   $('tCount').textContent=ar(T.n);$('tText').textContent=DH[T.d];
   $('tGoal').textContent=T.after>=0?`بعد الصلاة · ${ar(T.after+1)} من ٣`:(T.goal?'الهدف '+ar(T.goal):'عدّ مفتوح');
   $('tRing').setAttribute('stroke-dashoffset',T.goal?289*(1-Math.min(1,T.n/T.goal)):289*(1-(T.n%100)/100));
   $('tsRound').textContent=ar(T.rounds);$('tsToday').textContent=ar(tsDay().n);$('tsAll').textContent=ar(st.get('tsAll',0));
 }
 const saveT=()=>st.set('ts',T);
-$('tTap').addEventListener('click',()=>{
+function tsCount(){
   T.n++;const d=tsDay();d.n++;st.set('tsd',d);st.set('tsAll',st.get('tsAll',0)+1);if(d.n>=100)setTr(dkey(),'tasb',1);
   if(T.goal&&T.n>=T.goal){T.rounds++;buzz([60,40,60]);
     if(T.after>=0){T.after++;if(T.after>=AFTER.length){T.after=-1;T.n=0;T.d=3;T.goal=0;toast('تقبّل الله — اختم بـ «لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير»',6000);drawTasbeeh();saveT();return}
       T.d=AFTER[T.after][0];T.goal=AFTER[T.after][1];T.n=0;drawTasbeeh();saveT();return}
     toast('أتممت '+ar(T.goal)+' — بارك الله فيك');T.n=0;
   }else buzz(10);
-  saveT();tsUI();
-});
+  saveT();tsUI(true);
+}
+$('tTap').addEventListener('click',tsCount);$('tBeads').addEventListener('click',tsCount);
+$('tSt').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;T.style=b.dataset.st;saveT();tsUI()});
 $('tDh').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;T.d=+b.dataset.d;T.n=0;T.after=-1;saveT();drawTasbeeh()});
 $('tTg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;T.goal=+b.dataset.g;T.after=-1;saveT();drawTasbeeh()});
 $('tReset').onclick=()=>{T.n=0;T.rounds=0;saveT();tsUI()};
@@ -513,6 +580,10 @@ function initAlerts(){
 }
 async function permState(){if(NATIVE&&LN){try{return (await LN.checkPermissions()).display}catch(e){return 'unknown'}}try{return 'Notification' in window?Notification.permission:'unsupported'}catch(e){return 'unsupported'}}
 
+/* ============ Theme ============ */
+let THEME=st.get('theme','light');
+function applyTheme(){const r=document.documentElement;if(THEME==='auto')delete r.dataset.theme;else r.dataset.theme=THEME;const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#023B38'}
+applyTheme();
 /* ============ Settings ============ */
 $('sRec').innerHTML=RECITERS.map((r,i)=>`<option value="${i}">${esc(recName(i))}</option>`).join('');
 async function drawSettings(){
@@ -520,7 +591,7 @@ async function drawSettings(){
   $('sPrayers').innerHTML=PR5.map(([k,n])=>`<div class="row"><div><b>${n}</b></div><label class="sw2"><input type="checkbox" data-p="${k}"${AL.prayers[k]?' checked':''} aria-label="أذان ${n}"><i></i></label></div>`).join('');
   $('sPre').value=AL.pre;$('sMorning').checked=AL.morning;$('sMOff').value=AL.mOff;$('sEvening').checked=AL.evening;$('sEOff').value=AL.eOff;
   drawVoices();
-  $('sRec').value=PL.r;$('sHadj').value=String(HADJ);
+  $('sRec').value=PL.r;$('sHadj').value=String(HADJ);$('sTheme').value=THEME;
   const ps=await permState(),pl=place();
   const permTxt={granted:'مسموح ✓',denied:'مرفوض — فعّله من إعدادات الجهاز',default:'لسه ما اتسمحش',prompt:'لسه ما اتسمحش','prompt-with-rationale':'لسه ما اتسمحش',unsupported:'غير متاح هنا'}[ps]||ps;
   $('sPerm').hidden=ps==='granted'||ps==='unsupported';
@@ -534,6 +605,7 @@ $('sPrayers').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)ret
 [['sPre','pre'],['sMOff','mOff'],['sEOff','eOff']].forEach(([id,k])=>$(id).onchange=e=>{AL[k]=e.target.value;saveAL();reschedule()});
 [['sMorning','morning'],['sEvening','evening']].forEach(([id,k])=>$(id).onchange=e=>{AL[k]=e.target.checked;saveAL();reschedule()});
 $('sRec').onchange=e=>{PL.r=+e.target.value;st.set('rec',PL.r)};
+$('sTheme').onchange=e=>{THEME=e.target.value;st.set('theme',THEME);applyTheme()};
 $('sHadj').onchange=e=>{HADJ=+e.target.value;st.set('hadj',HADJ);toast('تم تعديل التاريخ الهجري')};
 $('sPerm').onclick=async()=>{
   try{if(NATIVE&&LN){await LN.requestPermissions();if(NV.platform==='android'){try{const x=await LN.checkExactNotificationSetting();if(x.exact_alarm!=='granted')await LN.changeExactNotificationSetting()}catch(e){}}}
@@ -563,7 +635,7 @@ function drawHome(){
     $('hStrip').innerHTML=NAMES.map(([k,n])=>`<div class="${!nx.tom&&nx.k===k?'nx':''}"><b>${fmt(nx.t[k],pl.tz).replace(/\s?[صم]$/,'')}</b><span>${n}</span></div>`).join('')}
   $('tdTr').textContent=ar(pct(getTr(dkey())))+'٪';$('tdTs').textContent=ar(tsDay().n);
   const last=st.get('last',null);
-  if(last){$('tdQ').href='#surah-'+last.s;$('tdQt').textContent='سورة '+META[last.s-1][0];$('tdQs').textContent='أكمل من الآية '+ar(last.a+1)}
+  if(last){$('tdQ').href='#page-'+(last.p||pageOf(last.s,last.a));$('tdQt').textContent='سورة '+META[last.s-1][0];$('tdQs').textContent='علامة القراءة · الآية '+ar(last.a+1)}
   const pool=[[QE.kursi,'البقرة',255],[QE.baq[0],'البقرة',285],[QE.baq[1],'البقرة',286],...QE.ikhlas.map((v,i)=>[v,'الإخلاص',i+1]),...QE.falaq.map((v,i)=>[v,'الفلق',i+1]),...QE.nas.map((v,i)=>[v,'الناس',i+1])];
   const p=pool[Math.floor(Date.now()/864e5)%pool.length];$('hAyah').textContent=p[0];$('hAyahRef').textContent=`سورة ${p[1]} · ${ar(p[2])}`;
 }
@@ -577,7 +649,7 @@ setInterval(()=>{
 
 /* ============ Router ============ */
 function adhkarDefault(){const t=times(place(),0);if(!t)return 'morning';const n=new Date();return n>=t.fajr&&n<t.asr?'morning':'evening'}
-function view(){const h=location.hash.slice(1);if(/^surah-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','settings'].includes(h)?h:'home'}
+function view(){const h=location.hash.slice(1);if(/^(surah|page)-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','settings'].includes(h)?h:'home'}
 function route(){
   const h=location.hash.slice(1),v=view();
   if(h==='adhkar'){location.replace('#'+adhkarDefault());return}
@@ -587,9 +659,9 @@ function route(){
   if(v!=='surah')$('aBar').hidden=true;
   if(v!=='qibla'&&cmpOn)stopCompass();
   $('sheet').hidden=true;
-  const D={home:drawHome,quran:()=>drawGrid($('sIn').value),listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,settings:drawSettings};
+  const D={home:drawHome,quran:()=>{drawGrid($('sIn').value);drawContinue()},listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,settings:drawSettings};
   if(v==='adhkar')drawAdhkar(h);
-  else if(v==='surah')openSurah(Math.min(114,Math.max(1,parseInt(h.slice(6))||1)));
+  else if(v==='surah'){const n=parseInt(h.split('-')[1],10)||1;if(h.startsWith('surah-')){openSurahRoute(Math.min(114,Math.max(1,n)));return}renderPage(Math.min(604,Math.max(1,n)))}
   else if(v==='tafsirs')openTafsir(Math.min(114,Math.max(1,parseInt(h.slice(7))||1)));
   else D[v]&&D[v]();
   if(v!=='surah')scrollTo(0,0);
