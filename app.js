@@ -673,7 +673,11 @@ loadQ().catch(()=>{});
 initAlerts();
 if(!st.get('askedGps',false)){st.set('askedGps',true);setTimeout(()=>locate(false),600)}
 const SANDBOX=/claude\.ai|claudeusercontent/.test(location.host)||location.protocol!=='https:';
-if('serviceWorker' in navigator&&!NATIVE&&!SANDBOX){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker' in navigator&&!NATIVE&&!SANDBOX){try{
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+}catch(e){}}
 window.claude?.hot?.snapshot?.(()=>({q:$('sIn').value}));
 window.claude?.hot?.ready?.(d=>{if(d&&d.q){$('sIn').value=d.q;if(view()==='quran')drawGrid(d.q)}});
 }
