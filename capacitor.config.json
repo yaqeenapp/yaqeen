@@ -1,0 +1,9 @@
+{
+  "appId": "com.xvision.yaqeen",
+  "appName": "يقين",
+  "webDir": "www",
+  "backgroundColor": "#023B38",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#023B38", "sound": "reminder.mp3", "presentationOptions": ["badge","sound","banner","list"] }
+  }
+}

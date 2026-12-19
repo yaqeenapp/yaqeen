@@ -1,0 +1,59 @@
+name: بناء تطبيق أندرويد (APK)
+
+on:
+  push:
+    branches: [app]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: تثبيت المكتبات
+        run: npm ci
+
+      - name: نقل الموقع لمشروع أندرويد
+        run: npx cap sync android
+
+      # نفس مفتاح التوقيع في كل مرة، علشان التحديث يتسطّب فوق القديم من غير ما تمسح التطبيق
+      - name: مفتاح التوقيع
+        run: mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
+
+      - name: بناء الـ APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../yaqeen.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaqeen-apk
+          path: yaqeen.apk
+
+      - name: نشر الملف للتنزيل
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: يقين — تطبيق أندرويد
+          body: |
+            نزّل ملف **yaqeen.apk** من تحت وافتحه على موبايل أندرويد.
+            لو الموبايل سأل عن «تثبيت تطبيقات من مصادر غير معروفة» وافق عليه.
+            النسخة رقم ${{ github.run_number }}.
+          files: yaqeen.apk
+          make_latest: true

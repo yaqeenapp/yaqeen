@@ -1,0 +1,1 @@
+window.VOICES=[{"id": "mustafa_full", "name": "الشيخ مصطفى إسماعيل — الأذان كامل", "fajr": false}, {"id": "mustafa_short", "name": "الشيخ مصطفى إسماعيل — التكبير فقط (الله أكبر الله أكبر)", "fajr": false}];
