@@ -57,7 +57,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0;background:non
 <header class="top"><div class="wrap">
   <a class="logo" href="#home" aria-label="يقين"><svg><use href="#yq-ar"/></svg></a>
   <nav class="tnav scroll" id="tnav"></nav>
-  <a class="gear" href="#settings" aria-label="الإعدادات والتنبيهات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+  <a class="gear" href="#settings" aria-label="الإعدادات والتنبيهات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></a>
 </div></header>
 <nav class="bnav" id="bnav"></nav>
 
@@ -203,7 +203,8 @@ body.playing .toast{bottom:calc(var(--nav) + 92px)}
 .bar{position:fixed;inset-inline:12px;bottom:calc(var(--nav) + 10px);max-width:620px;margin:0 auto;background:var(--deep);color:#fff;border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 body.playing .bar{bottom:calc(var(--nav) + 92px)}
 .bar span{flex:1 1 100%;padding:2px 8px;font-size:15px;color:#d9d0b8}
-.bar button{background:rgba(255,255,255,.14);color:#fff;padding:0 14px;flex:1}.bar button.g{background:var(--gold);color:#1b1406;font-weight:700}
+.bar button{background:rgba(255,255,255,.14);color:#fff;padding:0 12px;flex:1 1 auto;white-space:nowrap;font-size:15px}.bar button.g{background:var(--gold);color:#1b1406;font-weight:700}
+@media(max-width:520px){.bar button{flex:1 1 calc(50% - 6px);font-size:14px}.bar #aX{flex:0 0 44px}}
 .loading{padding:60px 0;text-align:center;color:#5e6b66}
 .sheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:var(--card);width:100%;max-width:760px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
@@ -219,6 +220,7 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--l
   <div class="tools">
     <button class="gold" id="rPlay">▶ استماع</button>
     <button id="rMark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg><span id="rMarkT">علامة</span></button>
+    <button id="rMemo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l4 4-4 4M3 12V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg>حفظ وتكرار</button>
     <a id="rTf" href="#tafsir">التفسير</a>
     <button id="fsDn" aria-label="تصغير الخط">أ−</button><button id="fsUp" aria-label="تكبير الخط">أ+</button>
   </div>
@@ -226,13 +228,56 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--l
 </div></div>
 <div id="rBody"><div class="loading" id="rLoad">جارٍ تحميل المصحف…</div></div>
 <div class="flip"><button id="pPrev" aria-label="الصفحة السابقة">→ السابقة</button><span id="pNum"></span><button id="pNext" aria-label="الصفحة التالية">التالية ←</button></div>
-<div class="bar" id="aBar" hidden><span id="aBarT"></span><button class="g" id="aMark">وقفت هنا</button><button id="aTf">التفسير والتدبر</button><button id="aCopy">نسخ</button><button id="aX" aria-label="إغلاق" style="flex:0 0 44px">✕</button></div>
+<div class="bar" id="aBar" hidden><span id="aBarT"></span><button class="g" id="aMark">وقفت هنا</button><button id="aPlay">▶ اسمع الآية</button><button id="aMemo">تكرار للحفظ</button><button id="aTf">الكلمات والتفسير</button><button id="aCopy">نسخ</button><button id="aX" aria-label="إغلاق" style="flex:0 0 44px">✕</button></div>
 </section>
 
+<style>
+.wds{display:flex;flex-wrap:wrap;gap:6px}
+.wds button{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:2px 12px;font:24px/1.9 "Amiri Quran",Amiri,serif;min-height:48px}
+.wds button.on{background:var(--gold);color:#1b1406;border-color:var(--gold)}
+.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.mf label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.mf input,.mf select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.mf .full{grid-column:1/-1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips .chip{min-height:40px}
+.mbar{position:fixed;inset-inline:10px;bottom:calc(var(--nav) + 8px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;background:#3a2a07;color:#fff;border-radius:18px;padding:8px 10px;z-index:36;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.mbar b{display:block;font-size:16px}.mbar small{color:#f1dca8;font-size:13px}
+.mbar div{flex:1;min-width:0}
+.mbar button{color:#fff;width:44px;display:grid;place-items:center;padding:0}.mbar .pp{background:var(--gold);color:#1b1406;border-radius:50%;width:48px;height:48px}
+.mbar svg{width:22px;height:22px}
+body.memo .bar{bottom:calc(var(--nav) + 92px)}
+.ay.playing{background:#d9f0e4;box-shadow:inset 0 -3px 0 #1d6b3c}
+</style>
+<div class="sheet" id="memo" hidden><div role="dialog" aria-modal="true" aria-labelledby="mT">
+  <div style="display:flex;align-items:center;gap:8px"><h3 id="mT" style="flex:1">حفظ وتكرار</h3><button id="mX" class="soft" style="width:44px" aria-label="إغلاق">✕</button></div>
+  <p class="note" id="mSub" style="margin:4px 0 0"></p>
+  <form id="mForm">
+  <div class="mf">
+    <label>من آية<input id="mFrom" type="number" inputmode="numeric" min="1"></label>
+    <label>إلى آية<input id="mTo" type="number" inputmode="numeric" min="1"></label>
+    <div class="full"><span class="note">تكرار كل آية</span><div class="chips" id="mR1"></div></div>
+    <div class="full"><span class="note">تكرار المقطع كله</span><div class="chips" id="mR2"></div></div>
+    <label>استراحة بين كل تكرار<select id="mGap"><option value="0">بدون</option><option value="1">ثانية</option><option value="2" selected>ثانيتين</option><option value="4">٤ ثواني</option></select></label>
+    <label>القارئ<select id="mRec"></select></label>
+  </div>
+  <div class="row2"><button class="btn" id="mGo">ابدأ التكرار</button></div>
+  </form>
+  <p class="note" style="margin-top:10px">نصيحة: «الحصري — المعلّم» بيقرأ ببطء ووضوح، ومناسب للحفظ.</p>
+</div></div>
+<div class="mbar" id="mbar" hidden>
+  <button class="pp" id="mbPlay" aria-label="تشغيل/إيقاف مؤقت"></button>
+  <div><b id="mbT"></b><small id="mbS"></small></div>
+  <button id="mbX" aria-label="إيقاف التكرار"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
+<audio id="ma" preload="auto"></audio>
 <div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="shT">
   <div style="display:flex;align-items:center;gap:8px"><h3 id="shT" style="flex:1"></h3><button id="shX" class="soft" style="width:44px" aria-label="إغلاق">✕</button></div>
   <p class="q" id="shA"></p>
-  <h4 style="font-size:19px;margin:4px 0 8px">التفسير الميسر</h4>
+  <div class="row2" style="margin:0 0 12px"><button class="btn" id="shPlay">▶ اسمع الآية كاملة</button></div>
+  <h4 style="font-size:19px;margin:4px 0 4px">كلمات الآية</h4>
+  <p class="note" style="margin:0 0 8px">اضغط على أي كلمة تسمع نطقها</p>
+  <div class="wds q" id="shW"></div>
+  <h4 style="font-size:19px;margin:14px 0 8px">التفسير الميسر</h4>
   <div class="tf" id="shTf">…</div>
   <h4 style="font-size:19px;margin:4px 0 8px">تدبّري</h4>
   <textarea id="shN" placeholder="اكتب ما وقع في قلبك من هذه الآية…"></textarea>
@@ -532,6 +577,16 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
     <div class="row"><div><b>مظهر التطبيق</b><small>صفحات المصحف بتفضل بيضا دايمًا</small><select id="sTheme"><option value="light">فاتح (خلفية بيضا)</option><option value="dark">غامق</option><option value="auto">زي إعدادات الموبايل</option></select></div></div>
     <div class="row"><div><b>القارئ المفضّل</b><small>يستخدم في زرار الاستماع من صفحة السورة</small><select id="sRec"></select></div></div>
     <div class="row"><div><b>تعديل التاريخ الهجري</b><small>لو تقويم بلدك مختلف عن أم القرى</small><select id="sHadj"><option value="-2">−٢ يوم</option><option value="-1">−١ يوم</option><option value="0">بدون تعديل</option><option value="1">+١ يوم</option><option value="2">+٢ يوم</option></select></div></div>
+  </div>
+  <div class="card grp" id="gUnlock">
+    <h3>ذكر عند فتح القفل</h3>
+    <div class="row"><div><b>ذكر كل ما أفتح قفل الموبايل</b><small id="uNote"></small></div><label class="sw2"><input type="checkbox" id="sUnlock" aria-label="ذكر عند فتح القفل"><i></i></label></div>
+  </div>
+  <div class="card grp" id="gAndroid" hidden>
+    <h3>علشان الأذان يشتغل في ميعاده</h3>
+    <div class="row"><div><b>المنبّهات الدقيقة</b><small id="aExact"></small></div><button class="btn" id="aExactB" style="padding:0 14px">اسمح</button></div>
+    <div class="row"><div><b>توفير البطارية</b><small id="aBat"></small></div><button class="btn" id="aBatB" style="padding:0 14px">بلا قيود</button></div>
+    <div class="row" id="aOem"><div><b>التشغيل التلقائي على <span id="aOemT"></span></b><small>موبايلات شاومي وهونر وغيرها بتقفل التطبيقات في الخلفية. افتح الإعدادات وفعّل «التشغيل التلقائي» ليقين.</small></div><button class="btn" id="aOemB" style="padding:0 14px">افتح</button></div>
   </div>
   <div class="card grp">
     <h3>الحالة</h3>
