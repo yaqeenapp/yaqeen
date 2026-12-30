@@ -632,13 +632,15 @@ const YQ=NV.Yaqeen||null;
 function rawSound(kind){const {v,fajr}=voiceOf(kind);if(v==='silent')return '';if(v==='chime')return 'reminder';return `adhan_${v}${fajr?'_fajr':''}`}
 let nativeAdhanCount=0,exactOK=true;
 async function scheduleNative(){
-  try{const p=await LN.getPending();const ids=(p.notifications||[]).map(n=>n.id).filter(id=>id>=1000&&id<3000);if(ids.length)await LN.cancel({notifications:ids.map(id=>({id}))})}catch(e){}
-  const all=buildEvents(8);
+  try{const p=await LN.getPending();const ids=(p.notifications||[]).map(n=>n.id).filter(id=>id>=1000&&id<=2999);if(ids.length)await LN.cancel({notifications:ids.map(id=>({id}))})}catch(e){}
+  const all=buildEvents(31);
   // Android: the adhan itself is an alarm played by Yaqeen's own service (full sound + stop button)
   const useNative=!!YQ&&NV.platform==='android';
   const adhanEv=useNative?all.filter(e=>(e.kind==='adhan'||e.kind==='fajr')&&rawSound(e.kind)!==''):[];
   if(useNative){
-    try{const r=await YQ.scheduleAdhan({alarms:adhanEv.map(e=>({id:e.id,at:+e.at,sound:rawSound(e.kind),title:e.title,body:e.body}))});nativeAdhanCount=r.scheduled||0;exactOK=r.exact!==false}catch(e){nativeAdhanCount=0;console.warn(e)}
+    const alarms=adhanEv.map((e,k)=>({id:3000+k,at:+e.at,sound:rawSound(e.kind),title:e.title,body:e.body}));
+    try{const r=await YQ.scheduleAdhan({alarms});nativeAdhanCount=r.scheduled||0;exactOK=r.exact!==false}catch(e){nativeAdhanCount=0;console.warn(e)}
+    if(alarms.length){const last=alarms[alarms.length-1].at;try{await ensureChannel(chanFor('dhikr'));await LN.schedule({notifications:[{id:2999,title:'افتح يقين',body:'علشان مواعيد الأذان تتجدد للشهر الجاي',schedule:{at:new Date(last-3*864e5),allowWhileIdle:true},channelId:chanFor('dhikr').id,smallIcon:'ic_stat_icon',extra:{link:'#prayer'}}]})}catch(e){}}
   }
   const rest=all.filter(e=>!adhanEv.includes(e));
   const perDay=Math.max(1,(AL.adhan&&!useNative?PR5.filter(([k])=>AL.prayers[k]).length:0)+(AL.adhan&&+AL.pre>0?PR5.filter(([k])=>AL.prayers[k]).length:0)+(AL.morning?1:0)+(AL.evening?1:0)+(useNative&&rawSound('adhan')===''&&AL.adhan?5:0));
@@ -679,9 +681,13 @@ async function drawSettings(){
   const permTxt={granted:'مسموح ✓',denied:'مرفوض — فعّله من إعدادات الجهاز',default:'لسه ما اتسمحش',prompt:'لسه ما اتسمحش','prompt-with-rationale':'لسه ما اتسمحش',unsupported:'غير متاح هنا'}[ps]||ps;
   $('sPerm').hidden=ps==='granted'||ps==='unsupported';
   let ns=null;if(YQ){try{ns=await YQ.status()}catch(e){}}
-  $('gAndroid').hidden=!YQ;$('gUnlock').hidden=false;
+  $('gAndroid').hidden=!YQ;$('gLog').hidden=!YQ;$('gUnlock').hidden=false;
   $('sUnlock').checked=!!st.get('unlockDhikr',false);$('uNote').textContent=YQ?'كل مرة تفتح قفل الموبايل هيظهرلك ذكر قصير في الإشعارات.':'الميزة دي بتشتغل في تطبيق أندرويد بس.';$('sUnlock').disabled=!YQ;
-  if(ns){$('aExact').textContent=ns.exact?'مسموح ✓':'مش مسموح — الأذان ممكن يتأخر';$('aExactB').hidden=!!ns.exact;$('aBat').textContent=ns.battery?'بلا قيود ✓':'التطبيق ممكن يتقفل في الخلفية';$('aBatB').hidden=!!ns.battery;
+  if(ns){$('aVol').textContent=ns.alarmVol===0?'صوت المنبّه في الموبايل على الصفر — علّيه علشان الأذان يتسمع':'صوت المنبّه شغال ✓';$('aVol').style.color=ns.alarmVol===0?'#c0392b':'';
+    try{const L=await YQ.getLog();const arr=JSON.parse(L.log||'[]');const RS={played:'اشتغل ✓','played:muted':'اشتغل بس صوت المنبّه صفر',call:'ما اشتغلش علشان كنت في مكالمة',nosound:'إشعار بس (اخترت بدون صوت)'};
+      $('aLog').innerHTML=arr.length?arr.slice(0,6).map(x=>{const r=RS[x.r]||(x.r.startsWith('fallback')?'الموبايل منع مشغّل الأذان — اشتغل كإشعار بصوت':'حصل خطأ');return `<li><b>${new Intl.DateTimeFormat('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(x.t))}</b> · ${esc((x.title||'').replace('حان الآن موعد ',''))} — ${r}</li>`}).join(''):'<li>لسه ما فيش أذان اتسجّل</li>';
+      $('aPend').textContent=`أذان متجدول لـ ${ar(L.pending)} صلاة قدام`}catch(e){}
+    $('aExact').textContent=ns.exact?'مسموح ✓':'مش مسموح — الأذان ممكن يتأخر';$('aExactB').hidden=!!ns.exact;$('aBat').textContent=ns.battery?'بلا قيود ✓':'التطبيق ممكن يتقفل في الخلفية';$('aBatB').hidden=!!ns.battery;
     const oem=/xiaomi|redmi|poco|honor|huawei|oppo|realme|oneplus|vivo/.test(ns.maker);$('aOem').hidden=!oem;$('aOemT').textContent=({xiaomi:'شاومي',redmi:'شاومي',poco:'شاومي',honor:'هونر',huawei:'هواوي',oppo:'أوبو',realme:'ريلمي',oneplus:'ون بلس',vivo:'فيفو'})[ns.maker.split(' ')[0]]||ns.maker}
   const nx=buildEvents(2)[0];
   $('sStat').innerHTML=`الموقع: <b>${esc(pl.name)}</b> · الإشعارات: <b>${permTxt}</b><br>`+
@@ -725,7 +731,9 @@ $('sVoices').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');
 $('sFajrV').onchange=e=>{AL.fajrVoice=e.target.value;saveAL();reschedule();const f=voiceOf('fajr');qa.pause();playFile(voiceFile(f.v,true));toast('أذان الفجر: '+vName(f.v))};
 
 /* ============ Home ============ */
-function drawHome(){
+async function homeWarn(){if(!YQ){$('hWarn').hidden=true;return}try{const ns=await YQ.status();const bad=!ns.exact||!ns.battery||ns.alarmVol===0;$('hWarn').hidden=!bad||!AL.adhan;
+  $('hWarnT').textContent=!ns.exact?'الأذان ممكن ما يشتغلش في ميعاده — محتاج إذن «المنبّهات الدقيقة»':ns.alarmVol===0?'صوت المنبّه في موبايلك على الصفر، فالأذان مش هيتسمع':'الموبايل ممكن يقفل الأذان علشان توفير البطارية'}catch(e){}}
+function drawHome(){homeWarn();
   const pl=place();$('hCity').textContent='الصلاة القادمة · '+pl.name;
   $('hHijri').textContent=hijriStr();$('hGreg').textContent=greg(pl.tz);
   const nx=nextPrayer(pl);
