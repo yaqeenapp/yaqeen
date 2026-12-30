@@ -66,6 +66,33 @@ public class AdhanService extends Service {
         try { NotificationManagerCompat.from(c).notify(DONE_ID, n); } catch (SecurityException ignored) {}
     }
 
+    /** A notification that itself rings the adhan (used when the phone blocks the player service). */
+    static void postSoundingNotification(Context c, String sound, String t, String b) {
+        int res = (sound == null || sound.isEmpty()) ? 0 : c.getResources().getIdentifier(sound, "raw", c.getPackageName());
+        if (res == 0 || Build.VERSION.SDK_INT < 26) { postPlainNotification(c, t, b); return; }
+        String id = "adhan_ring_" + sound;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm != null && nm.getNotificationChannel(id) == null) {
+            NotificationChannel ch = new NotificationChannel(id, "الأذان (احتياطي)", NotificationManager.IMPORTANCE_HIGH);
+            ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + res),
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            ch.enableVibration(true);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
+        }
+        Notification n = new NotificationCompat.Builder(c, id)
+                .setSmallIcon(R.drawable.ic_stat_icon)
+                .setContentTitle(t == null ? "حان الآن موعد الأذان" : t)
+                .setContentText(b == null ? "" : b)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setContentIntent(openApp(c))
+                .build();
+        try { NotificationManagerCompat.from(c).notify(DONE_ID, n); } catch (SecurityException ignored) {}
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
@@ -96,7 +123,8 @@ public class AdhanService extends Service {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(NOTIF_ID, n);
         } catch (Exception e) {
-            postPlainNotification(this, title, body);
+            AdhanScheduler.log(this, title, "fallback:" + e.getClass().getSimpleName());
+            postSoundingNotification(this, sound, title, body);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -110,6 +138,7 @@ public class AdhanService extends Service {
         boolean inCall = am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION);
         int res = (sound == null || sound.isEmpty()) ? 0 : getResources().getIdentifier(sound, "raw", getPackageName());
         if (res == 0 || inCall) {
+            AdhanScheduler.log(this, title, inCall ? "call" : "nosound");
             handler.postDelayed(() -> finish(true), 1500);
             return;
         }
@@ -128,8 +157,11 @@ public class AdhanService extends Service {
             player.setOnCompletionListener(mp -> finish(true));
             player.setOnErrorListener((mp, w, x) -> { finish(true); return true; });
             player.prepare();
+            int vol = am == null ? -1 : am.getStreamVolume(AudioManager.STREAM_ALARM);
             player.start();
+            AdhanScheduler.log(this, title, vol == 0 ? "played:muted" : "played");
         } catch (Exception e) {
+            AdhanScheduler.log(this, title, "error:" + e.getClass().getSimpleName());
             finish(true);
         }
     }

@@ -81,6 +81,14 @@ public class YaqeenNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getLog(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("log", AdhanScheduler.prefs(getContext()).getString(AdhanScheduler.KEY_LOG, "[]"));
+        r.put("pending", AdhanScheduler.load(getContext()).length());
+        call.resolve(r);
+    }
+
+    @PluginMethod
     public void status(PluginCall call) {
         Context c = getContext();
         PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
@@ -90,6 +98,8 @@ public class YaqeenNativePlugin extends Plugin {
         r.put("maker", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase());
         r.put("sdk", Build.VERSION.SDK_INT);
         r.put("dhikr", AdhanScheduler.prefs(c).getBoolean(DhikrService.KEY_ON, false));
+        android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        r.put("alarmVol", am == null ? -1 : am.getStreamVolume(android.media.AudioManager.STREAM_ALARM));
         call.resolve(r);
     }
 

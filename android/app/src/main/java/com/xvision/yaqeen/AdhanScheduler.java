@@ -34,6 +34,23 @@ public final class AdhanScheduler {
         prefs(c).edit().putString(KEY_ALARMS, alarms.toString()).apply();
     }
 
+    static final String KEY_LOG = "adhan_log";
+
+    /** Remembers what happened at each adhan time (shown in the app settings to find problems). */
+    static void log(Context c, String title, String result) {
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(KEY_LOG, "[]"));
+            JSONObject o = new JSONObject();
+            o.put("t", System.currentTimeMillis());
+            o.put("title", title == null ? "" : title);
+            o.put("r", result);
+            JSONArray out = new JSONArray();
+            out.put(o);
+            for (int k = 0; k < a.length() && k < 19; k++) out.put(a.get(k));
+            prefs(c).edit().putString(KEY_LOG, out.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
     static PendingIntent pending(Context c, JSONObject o) {
         Intent i = new Intent(c, AdhanReceiver.class)
                 .setAction(ACTION_ADHAN)
@@ -76,8 +93,12 @@ public final class AdhanScheduler {
             if (at <= now) continue;
             PendingIntent p = pending(c, o);
             try {
-                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                if (exact) {
+                    // An "alarm clock" alarm is the one phones are least willing to delay or drop.
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, AdhanService.openApp(c)), p);
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                }
                 n++;
             } catch (SecurityException e) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);

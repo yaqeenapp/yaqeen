@@ -98,6 +98,7 @@ body.playing .toast{bottom:calc(var(--nav) + 92px)}
 .strip div{padding:10px 2px;text-align:center;background:rgba(0,0,0,.14)}
 .strip b{display:block;font-size:16px;color:#fff;font-variant-numeric:tabular-nums}.strip span{font-size:13px;color:#d9d0b8}
 .strip .nx{background:var(--gold)}.strip .nx b,.strip .nx span{color:#1b1406}
+.hwarn{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 16px;border-radius:14px;background:#fdecea;color:#7a1d12;text-decoration:none;border:1px solid #f3b9b1}.hwarn svg{width:24px;height:24px;flex:none}.hwarn span{flex:1}.hwarn b{white-space:nowrap}
 .sec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-block:24px 8px}
 .sec a{text-decoration:none;padding:16px;border-radius:18px;background:var(--soft);display:flex;flex-direction:column;gap:6px;min-height:126px}
 .sec a svg{width:34px;height:34px;color:var(--goldt)}
@@ -122,6 +123,7 @@ body.playing .toast{bottom:calc(var(--nav) + 92px)}
   </div>
 </div></div>
 <div class="wrap">
+  <a class="hwarn" id="hWarn" href="#settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg><span id="hWarnT"></span><b>اضبطها ←</b></a>
   <div class="sec" id="hSec"></div>
   <div class="today">
     <a class="card" href="#tracker"><b id="tdTr">٠٪</b><span>عبادات اليوم</span></a>
@@ -586,8 +588,16 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
     <h3>علشان الأذان يشتغل في ميعاده</h3>
     <div class="row"><div><b>المنبّهات الدقيقة</b><small id="aExact"></small></div><button class="btn" id="aExactB" style="padding:0 14px">اسمح</button></div>
     <div class="row"><div><b>توفير البطارية</b><small id="aBat"></small></div><button class="btn" id="aBatB" style="padding:0 14px">بلا قيود</button></div>
+    <div class="row"><div><b>صوت المنبّه</b><small id="aVol"></small></div></div>
     <div class="row" id="aOem"><div><b>التشغيل التلقائي على <span id="aOemT"></span></b><small>موبايلات شاومي وهونر وغيرها بتقفل التطبيقات في الخلفية. افتح الإعدادات وفعّل «التشغيل التلقائي» ليقين.</small></div><button class="btn" id="aOemB" style="padding:0 14px">افتح</button></div>
   </div>
+  <div class="card grp" id="gLog" >
+    <h3>سجل الأذان</h3>
+    <small class="note" id="aPend"></small>
+    <ul class="alog" id="aLog"></ul>
+    <p class="note">لو الأذان ما اشتغلش مرة، السجل هنا بيقولك السبب.</p>
+  </div>
+  <style>.alog{margin:8px 0;padding-inline-start:18px;display:grid;gap:6px;font-size:15px}</style>
   <div class="card grp">
     <h3>الحالة</h3>
     <div class="note" id="sStat" style="padding-bottom:4px"></div>
