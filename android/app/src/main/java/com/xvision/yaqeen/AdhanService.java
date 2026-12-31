@@ -158,15 +158,33 @@ public class AdhanService extends Service {
             player.setOnErrorListener((mp, w, x) -> { finish(true); return true; });
             player.prepare();
             int vol = am == null ? -1 : am.getStreamVolume(AudioManager.STREAM_ALARM);
+            if (vol == 0) {
+                // Alarm volume is at zero: raise it just for the adhan, then put it back afterwards.
+                try {
+                    int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, Math.round(max * 0.6f)), 0);
+                    restoreVol = 0;
+                    vol = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                } catch (Exception ignored) {}
+            }
             player.start();
-            AdhanScheduler.log(this, title, vol == 0 ? "played:muted" : "played");
+            AdhanScheduler.log(this, title, vol == 0 ? "played:muted" : (restoreVol == 0 ? "played:raised" : "played"));
         } catch (Exception e) {
             AdhanScheduler.log(this, title, "error:" + e.getClass().getSimpleName());
             finish(true);
         }
     }
 
+    private int restoreVol = -1;
+
     private void release() {
+        if (restoreVol >= 0) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null) am.setStreamVolume(AudioManager.STREAM_ALARM, restoreVol, 0);
+            } catch (Exception ignored) {}
+            restoreVol = -1;
+        }
         if (player != null) {
             try { player.stop(); } catch (Exception ignored) {}
             player.release();

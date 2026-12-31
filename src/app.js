@@ -738,8 +738,8 @@ async function drawSettings(){
   let ns=null;if(YQ){try{ns=await YQ.status()}catch(e){}}
   $('gAndroid').hidden=!YQ;$('gLog').hidden=!YQ;$('gUnlock').hidden=false;
   $('sUnlock').checked=!!st.get('unlockDhikr',false);$('uNote').textContent=YQ?'كل مرة تفتح قفل الموبايل هيظهرلك ذكر قصير في الإشعارات.':'الميزة دي بتشتغل في تطبيق أندرويد بس.';$('sUnlock').disabled=!YQ;
-  if(ns){$('aVol').textContent=ns.alarmVol===0?'صوت المنبّه في الموبايل على الصفر — علّيه علشان الأذان يتسمع':'صوت المنبّه شغال ✓';$('aVol').style.color=ns.alarmVol===0?'#c0392b':'';
-    try{const L=await YQ.getLog();const arr=JSON.parse(L.log||'[]');const RS={played:'اشتغل ✓','played:muted':'اشتغل بس صوت المنبّه صفر',call:'ما اشتغلش علشان كنت في مكالمة',nosound:'إشعار بس (اخترت بدون صوت)'};
+  if(ns){$('aVol').textContent=ns.alarmVol===0?'صوت المنبّه على الصفر — يقين هيعلّيه وقت الأذان بس ويرجّعه بعده':'صوت المنبّه شغال ✓';$('aVol').style.color='';
+    try{const L=await YQ.getLog();const arr=JSON.parse(L.log||'[]');const RS={played:'اشتغل ✓','played:raised':'اشتغل ✓ (علّينا صوت المنبّه وقت الأذان)','played:muted':'اشتغل بس صوت المنبّه صفر',call:'ما اشتغلش علشان كنت في مكالمة',nosound:'إشعار بس (اخترت بدون صوت)'};
       $('aLog').innerHTML=arr.length?arr.slice(0,6).map(x=>{const r=RS[x.r]||(x.r.startsWith('fallback')?'الموبايل منع مشغّل الأذان — اشتغل كإشعار بصوت':'حصل خطأ');return `<li><b>${new Intl.DateTimeFormat('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(x.t))}</b> · ${esc((x.title||'').replace('حان الآن موعد ',''))} — ${r}</li>`}).join(''):'<li>لسه ما فيش أذان اتسجّل</li>';
       $('aPend').textContent=`أذان متجدول لـ ${ar(L.pending)} صلاة قدام`}catch(e){}
     $('aExact').textContent=ns.exact?'مسموح ✓':'مش مسموح — الأذان ممكن يتأخر';$('aExactB').hidden=!!ns.exact;$('aBat').textContent=ns.battery?'بلا قيود ✓':'التطبيق ممكن يتقفل في الخلفية';$('aBatB').hidden=!!ns.battery;
@@ -786,8 +786,9 @@ $('sVoices').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');
 $('sFajrV').onchange=e=>{AL.fajrVoice=e.target.value;saveAL();reschedule();const f=voiceOf('fajr');qa.pause();playFile(voiceFile(f.v,true));toast('أذان الفجر: '+vName(f.v))};
 
 /* ============ Home ============ */
-async function homeWarn(){if(!YQ){$('hWarn').hidden=true;return}try{const ns=await YQ.status();const bad=!ns.exact||!ns.battery||ns.alarmVol===0;$('hWarn').hidden=!bad||!AL.adhan;
-  $('hWarnT').textContent=!ns.exact?'الأذان ممكن ما يشتغلش في ميعاده — محتاج إذن «المنبّهات الدقيقة»':ns.alarmVol===0?'صوت المنبّه في موبايلك على الصفر، فالأذان مش هيتسمع':'الموبايل ممكن يقفل الأذان علشان توفير البطارية'}catch(e){}}
+async function homeWarn(){if(!YQ){$('hWarn').hidden=true;return}try{const ns=await YQ.status();const bad=!ns.exact||!ns.battery;
+  if(!ns.battery&&AL.adhan&&!st.get('askedBat',false)){st.set('askedBat',true);setTimeout(()=>{if(!document.hidden)YQ.openBatterySettings().catch(()=>{})},3500)}$('hWarn').hidden=!bad||!AL.adhan;
+  $('hWarnT').textContent=!ns.exact?'الأذان ممكن ما يشتغلش في ميعاده — محتاج إذن «المنبّهات الدقيقة»':'الموبايل ممكن يقفل الأذان علشان توفير البطارية — دوسي «سماح»'}catch(e){}}
 function drawHome(){homeWarn();
   const pl=place();$('hCity').textContent='الصلاة القادمة · '+pl.name;
   $('hHijri').textContent=hijriStr();$('hGreg').textContent=greg(pl.tz);
