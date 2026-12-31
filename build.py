@@ -8,8 +8,9 @@ h=open(S('index.html'),encoding='utf-8').read().replace('__ARABIC__',parts[0]+pa
 assert '__' not in re.sub(r'<script.*?</script>','',h,flags=re.S).replace('__proto__','') or True
 os.makedirs(W('icons'),exist_ok=True); os.makedirs(W('audio'),exist_ok=True)
 open(W('index.html'),'w',encoding='utf-8').write(h)
-open(W('data.js'),'w',encoding='utf-8').write('window.EMBED='+open(S('embed.json'),encoding='utf-8').read()+';')
-shutil.copy(S('app.js'),W('app.js')); open(W('pages.js'),'w').write('window.PAGES='+open(S('pages.json')).read()+';'); shutil.copy(S('quran.json'),W('quran.json'))
+TAN=str.maketrans({'\u0657':'\u08f0','\u065e':'\u08f1','\u0656':'\u08f2'})  # open tanween -> code points the Amiri Quran font draws
+open(W('data.js'),'w',encoding='utf-8').write('window.EMBED='+open(S('embed.json'),encoding='utf-8').read().translate(TAN)+';')
+shutil.copy(S('app.js'),W('app.js')); open(W('pages.js'),'w').write('window.PAGES='+open(S('pages.json')).read()+';'); open(W('quran.json'),'w',encoding='utf-8').write(open(S('quran.json'),encoding='utf-8').read().translate(TAN))
 subprocess.run(['npx','esbuild',S('native-src.js'),'--bundle','--minify','--format=iife','--log-level=warning','--outfile='+W('native.js')],check=True,cwd=R)
 # ---- adhan voices: every folder in voices/ becomes a choice in the app ----
 import glob

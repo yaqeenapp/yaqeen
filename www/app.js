@@ -45,7 +45,7 @@ function loadQ(onProg){
     Q=JSON.parse(new TextDecoder().decode(all));return Q})();
   qp.catch(()=>{qp=null});return qp;
 }
-const norm=s=>s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+const norm=s=>s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2\u0640]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
 const PLAYI='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>',PAUSEI='<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
 const surahCard=(i,href,play)=>{const m=META[i];return `<div class="sr"><a href="${href}"><span class="num">${ar(i+1)}</span><div><b>سورة ${esc(m[0])}</b><span>${m[1]==='k'?'مكية':'مدنية'} · ${ar(m[2])} آية</span></div></a>${play?`<button class="pl${PL.s===i+1&&!qa.paused?' on':''}" data-play="${i+1}" aria-label="استماع لسورة ${esc(m[0])}">${PL.s===i+1&&!qa.paused?PAUSEI:PLAYI}</button>`:''}</div>`};
 
