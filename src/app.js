@@ -23,11 +23,12 @@ const IC={
  tasbeeh:'<circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="8.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="8.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>'+P_('M12 17v5'),
  tafsir:P_('M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h5'),
  tracker:P_('M4 12l4 4 8-9M14 18h6M14 14h6'),
+ contact:P_('M4 5h16v11H9l-5 4zM8 9h8M8 12h5'),
  calendar:P_('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')+'<path d="M15.5 13.5a2.5 2.5 0 1 0 0 4 3 3 0 1 1 0-4z" fill="currentColor"/>'
 };
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
-const TOP=[['home','الرئيسية'],['quran','القرآن'],['listen','الاستماع'],['prayer','المواقيت'],['qibla','القبلة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['tafsir','التفسير'],['tracker','العبادات'],['calendar','التقويم']];
-const BOT=[['home','الرئيسية'],['quran','القرآن'],['prayer','الصلاة'],['adhkar','الأذكار'],['tasbeeh','السبحة']];
+const TOP=[['home','الرئيسية'],['quran','القرآن'],['listen','الاستماع'],['prayer','المواقيت'],['qibla','القبلة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['tafsir','التفسير'],['tracker','العبادات'],['calendar','التقويم'],['contact','تواصل']];
+const BOT=[['home','الرئيسية'],['quran','القرآن'],['prayer','الصلاة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['contact','تواصل']];
 $('tnav').innerHTML=TOP.map(([k,t])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('');
 $('bnav').innerHTML=BOT.map(([k,t])=>`<a href="#${k}" data-k="${k}">${svg(k)}${t}</a>`).join('');
 const SECS=[['quran','القرآن الكريم','قراءة بالرسم العثماني'],['listen','الاستماع','بأصوات كبار القرّاء'],['prayer','مواقيت الصلاة','والأذان حسب موقعك'],['qibla','اتجاه القبلة','بوصلة حيّة'],['adhkar','أذكار الصباح والمساء','بعدّاد لكل ذكر'],['tasbeeh','السبحة الإلكترونية','عدّاد بأهداف'],['tafsir','التفسير والتدبر','الميسر وتأملاتك'],['tracker','متابعة العبادات','يومك خطوة بخطوة'],['calendar','التقويم الهجري','والمناسبات']];
@@ -811,7 +812,7 @@ setInterval(()=>{
 
 /* ============ Router ============ */
 function adhkarDefault(){const t=times(place(),0);if(!t)return 'morning';const n=new Date();return n>=t.fajr&&n<t.asr?'morning':'evening'}
-function view(){const h=location.hash.slice(1);if(/^(surah|page)-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','settings'].includes(h)?h:'home'}
+function view(){const h=location.hash.slice(1);if(/^(surah|page)-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','contact','settings'].includes(h)?h:'home'}
 function route(){
   const h=location.hash.slice(1),v=view();
   if(h==='adhkar'){location.replace('#'+adhkarDefault());return}
@@ -821,7 +822,7 @@ function route(){
   if(v!=='surah')$('aBar').hidden=true;
   if(v!=='qibla'&&cmpOn)stopCompass();
   $('sheet').hidden=true;
-  const D={home:drawHome,quran:()=>{drawGrid($('sIn').value);drawContinue()},listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,settings:drawSettings};
+  const D={home:drawHome,quran:()=>{drawGrid($('sIn').value);drawContinue()},listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,contact:drawContact,settings:drawSettings};
   if(v==='adhkar')drawAdhkar(h);
   else if(v==='surah'){const n=parseInt(h.split('-')[1],10)||1;if(h.startsWith('surah-')){openSurahRoute(Math.min(114,Math.max(1,n)));return}renderPage(Math.min(604,Math.max(1,n)))}
   else if(v==='tafsirs')openTafsir(Math.min(114,Math.max(1,parseInt(h.slice(7))||1)));
@@ -829,6 +830,30 @@ function route(){
   if(v!=='surah')scrollTo(0,0);
   syncPlayUI();
 }
+/* ===== contact & suggestions ===== */
+const CONTACT={whatsapp:'',email:''};   // صاحبة التطبيق: رقم واتساب بالصيغة الدولية من غير + (مثال 2010xxxxxxx) والإيميل
+const SITE='https://yaqeenapp.github.io/yaqeen/';
+let ctT='اقتراح';
+$('ctType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctT=b.dataset.t;
+  $('ctType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('ctInfo').hidden=ctT!=='مشكلة'});
+async function ctText(){const n=$('ctName').value.trim(),m=$('ctMsg').value.trim();
+  let t=`يقين — ${ctT}\n${n?'الاسم: '+n+'\n':''}\n${m}`;
+  if(ctT==='مشكلة'){let d=`\n\n— الجهاز: ${navigator.userAgent.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/)?.[0]||'غير معروف'}`;
+    if(YQ){try{const s=await YQ.status();d+=` · ${s.maker} · SDK ${s.sdk} · منبّهات دقيقة ${s.exact?'✓':'✗'} · بطارية ${s.battery?'✓':'✗'}`;
+      const L=JSON.parse((await YQ.getLog()).log||'[]').slice(0,3).map(x=>x.r).join('، ');if(L)d+=`\n— آخر أذان: ${L}`}catch(e){}}
+    t+=d+(NV.isNative?' · التطبيق':' · الموقع')}
+  return t}
+function drawContact(){
+  const b=[];
+  if(CONTACT.whatsapp)b.push(`<button class="wa" id="ctWa">${'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.2 1.4z"/></svg>'}إرسال على واتساب</button>`);
+  if(CONTACT.email)b.push(`<button class="ml" id="ctMl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>إرسال بالإيميل</button>`);
+  $('ctBtns').innerHTML=b.join('')||'<p class="note">طريقة التواصل هتتضاف قريب.</p>';
+  const need=()=>{if(!$('ctMsg').value.trim()){toast('اكتب الرسالة الأول');$('ctMsg').focus();return false}return true};
+  if($('ctWa'))$('ctWa').onclick=async()=>{if(!need())return;open('https://wa.me/'+CONTACT.whatsapp+'?text='+encodeURIComponent(await ctText()),'_blank')};
+  if($('ctMl'))$('ctMl').onclick=async()=>{if(!need())return;location.href='mailto:'+CONTACT.email+'?subject='+encodeURIComponent('يقين — '+ctT)+'&body='+encodeURIComponent(await ctText())};
+  $('ctShareWa').href='https://wa.me/?text='+encodeURIComponent('يقين — رحلة قلب مطمئن 🤍\nقرآن وأذكار ومواقيت الصلاة والأذان، صدقة جارية\n'+SITE);
+}
+$('ctCopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('تم نسخ رابط يقين')}catch(e){toast(SITE)}};
 addEventListener('hashchange',route);
 route();
 loadQ().catch(()=>{});

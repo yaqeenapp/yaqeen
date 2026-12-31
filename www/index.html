@@ -181,6 +181,7 @@ body.playing .toast{bottom:calc(var(--nav) + 92px)}
 .tools a,.tools button{background:rgba(255,255,255,.12);color:#fff;padding:0 13px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:12px;min-height:44px;font-size:15px}
 .tools .gold{background:var(--gold);color:#1b1406;font-weight:700}
 .tools svg{width:18px;height:18px}
+.tools .mag{padding:0;width:44px;justify-content:center}.tools .mag svg{width:24px;height:24px}
 .tools .on{background:#fff;color:var(--deep);font-weight:700}
 .goto{display:flex;gap:6px;align-items:center;flex:1 1 100%;flex-wrap:wrap}
 .goto label{font-size:14px;color:#d9d0b8}
@@ -255,7 +256,7 @@ textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--l
     <button id="rMark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg><span id="rMarkT">علامة</span></button>
     <button id="rMemo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l4 4-4 4M3 12V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg>حفظ وتكرار</button>
     <a id="rTf" href="#tafsir">التفسير</a>
-    <button id="fsDn" aria-label="تصغير الخط">أ−</button><button id="fsUp" aria-label="تكبير الخط">أ+</button>
+    <button id="fsDn" class="mag" aria-label="تصغير الخط" title="تصغير الخط"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.8 10.5h5.4"/></svg></button><button id="fsUp" class="mag" aria-label="تكبير الخط" title="تكبير الخط"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.8 10.5h5.4M10.5 7.8v5.4"/></svg></button>
   </div>
   <form class="goto" id="goForm"><label for="goIn" id="goL">اذهب للآية</label><input id="goIn" type="number" inputmode="numeric" min="1" placeholder="رقم الآية"><button>اذهب</button></form>
 </div></div>
@@ -563,6 +564,45 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
 </section>
 
 <!-- SETTINGS -->
+<section data-view="contact" hidden>
+<style>
+.ct{max-width:720px;margin:0 auto;padding:18px;display:grid;gap:16px}
+.ct h2{font:700 30px Amiri,serif;color:var(--goldt)}
+.ct .card{padding:18px}
+.ct label{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--mute);margin-top:12px}
+.ct input,.ct textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;color:inherit}
+.ct input{min-height:46px}
+.ctbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ctbtn a,.ctbtn button{flex:1 1 160px;min-height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;text-decoration:none;font-size:16px}
+.ctbtn .wa{background:#1d6b3c;color:#fff}.ctbtn .ml{background:var(--soft);color:inherit;border:1px solid var(--line)}
+.ctbtn svg{width:20px;height:20px}
+.sadaqa{text-align:center;padding:26px 18px;border-radius:22px;background:linear-gradient(160deg,#0f3b32,#1f5e47);color:#f7e3a8;border:1px solid #b8892c}
+.sadaqa b{display:block;font:700 30px Amiri,serif;margin-bottom:6px}
+.sadaqa p{margin:6px 0;color:#efe6cf;font-size:17px;line-height:1.8}
+.sadaqa .dua{font:22px/1.9 "Amiri Quran",Amiri,serif;color:#fff3cf;margin-top:10px}
+.sadaqa .share{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sadaqa .share a,.sadaqa .share button{min-height:46px;padding:0 18px;border-radius:14px;background:#e3b65a;color:#1b1406;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.sadaqa .share button.sec{background:rgba(255,255,255,.14);color:#fff}
+</style>
+<div class="ct">
+  <h2>التواصل والمقترحات</h2>
+  <div class="card">
+    <p style="margin:0">عندك اقتراح، أو لقيت مشكلة، أو حابب تبعت دعوة؟ اكتب هنا ورسالتك هتوصل لصاحبة التطبيق.</p>
+    <div class="chips" id="ctType" style="margin-top:12px"><button class="chip on" data-t="اقتراح">💡 اقتراح</button><button class="chip" data-t="مشكلة">⚠️ مشكلة</button><button class="chip" data-t="دعاء وشكر">🤲 دعاء وشكر</button></div>
+    <label>الاسم (اختياري)<input id="ctName" autocomplete="name" placeholder="اسمك"></label>
+    <label>الرسالة<textarea id="ctMsg" placeholder="اكتب رسالتك…"></textarea></label>
+    <small class="note" id="ctInfo" hidden>هيتبعت مع الرسالة نوع الموبايل ونسخة التطبيق علشان نعرف نحل المشكلة.</small>
+    <div class="ctbtn" id="ctBtns"></div>
+  </div>
+  <div class="sadaqa">
+    <b>يقين صدقة جارية</b>
+    <p>التطبيق مجاني بالكامل ومن غير إعلانات، ابتغاء وجه الله.</p>
+    <p>لا تنسونا وأهلينا من صالح دعائكم.</p>
+    <div class="dua">اللَّهُمَّ اجْعَلْهُ خَالِصًا لِوَجْهِكَ الْكَرِيمِ</div>
+    <div class="share"><a id="ctShareWa" target="_blank" rel="noopener">شارك يقين على واتساب</a><button class="sec" id="ctCopy">انسخ رابط يقين</button></div>
+  </div>
+</div>
+</section>
 <section data-view="settings" hidden>
 <style>
 .sg{max-width:900px;margin:0 auto;padding:18px;display:grid;gap:16px}
