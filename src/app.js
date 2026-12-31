@@ -80,37 +80,96 @@ const applyFs=()=>document.documentElement.style.setProperty('--fs',fs+'px');app
 $('fsUp').onclick=()=>{fs=Math.min(44,fs+2);st.set('fs',fs);applyFs()};
 $('fsDn').onclick=()=>{fs=Math.max(18,fs-2);st.set('fs',fs);applyFs()};
 const getMark=()=>{const l=st.get('last',null);if(l&&l.p==null)l.p=pageOf(l.s,l.a);return l};
+const SPREAD=()=>innerWidth>=980,RM=matchMedia('(prefers-reduced-motion: reduce)');
+const spreadOf=p=>{const r=p%2?p:p-1;return[r,Math.min(604,r+1)]};
 function goPage(p,dir){p=Math.min(604,Math.max(1,p));flipDir=dir||'';if(location.hash==='#page-'+p)renderPage(p);else location.replace('#page-'+p)}
+function pageHTML(p,data,side){
+  if(!p)return `<div class="pg blank ${side}"></div>`;
+  const list=ayahsOf(p),mk=getMark(),notes=st.get('notes',{});let html='',open=false;
+  const close=()=>{if(open){html+='</div>';open=false}};
+  for(const [s,a] of list){
+    if(a===0){close();html+=`<div class="sname"><span>سورة ${esc(META[s-1][0])}</span></div>`+(s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':'')}
+    if(!open){html+='<div class="text">';open=true}
+    const cls=(mk&&mk.s===s&&mk.a===a?' last':'')+(flash&&flash.s===s&&flash.a===a?' flash':'');
+    html+=`<span class="ay${cls}" data-s="${s}" data-i="${a}">${esc(data[s-1][3][a])}<span class="an">${ar(a+1)}</span>${notes[s+':'+a]?'<span class="nt">✎</span>':''}</span> `;
+  }
+  close();
+  const sn=[...new Set(list.map(x=>x[0]))].map(s=>'سورة '+META[s-1][0]).join(' · ');
+  return `<div class="pg mushaf q ${side}${p<3?' open':''}" data-p="${p}">${mk&&mk.p===p?'<i class="ribbon" title="علامة القراءة"></i>':''}<div class="frm"><div class="pgh"><span>${esc(sn)}</span><span>الجزء ${ar(juzOf(list[0][0],list[0][1]))}</span></div><div class="pgc">${html}</div><div class="pfoot"><span>${ar(p)}</span></div></div></div>`;
+}
+const sideOf=(n,two)=>two?(n%2?'r':'l'):'one';
+function bookHTML(p,data){const two=SPREAD();
+  const pages=two?spreadOf(p).filter((n,i,a)=>a.indexOf(n)===i):[p];
+  return `<div class="book ${two?'two':'one'}${flipDir?' go-'+flipDir:''}"><div class="base">${pages.map(n=>pageHTML(n,data,sideOf(n,two))).join('')}</div><i class="grab" data-d="next" title="اسحب لتقليب الصفحة"></i><i class="grab" data-d="prev" title="اسحب للصفحة السابقة"></i></div>`}
 async function renderPage(p){
   curP=p;selA=null;$('aBar').hidden=true;
   const list=ayahsOf(p),surahs=[...new Set(list.map(x=>x[0]))];
   if(!surahs.includes(curS))curS=list[0][0];cur=curS;
   st.set('lastPage',p);
+  const two=SPREAD(),[r,l]=spreadOf(p),pl=two&&l!==r?`${ar(r)}–${ar(l)}`:ar(p);
   $('rName').textContent='سورة '+META[curS-1][0];
-  $('rInfo').textContent=`الجزء ${ar(juzOf(list[0][0],list[0][1]))} · صفحة ${ar(p)}`;
+  $('rInfo').textContent=`الجزء ${ar(juzOf(list[0][0],list[0][1]))} · صفحة ${pl}`;
   $('rTf').href='#tafsir-'+curS;
   $('goL').textContent='اذهب للآية في سورة '+META[curS-1][0];$('goIn').max=META[curS-1][2];$('goIn').placeholder='١ – '+ar(META[curS-1][2]);
-  $('pNum').textContent=`صفحة ${ar(p)} من ٦٠٤`;$('pPrev').disabled=p===1;$('pNext').disabled=p===604;
+  $('pNum').textContent=`صفحة ${pl} من ٦٠٤`;$('pPrev').disabled=turnTarget('prev')==null;$('pNext').disabled=turnTarget('next')==null;
   syncReaderPlay();syncMarkBtn();
   if(!Q)$('rBody').innerHTML='<div class="loading" id="rLoad">جارٍ تحميل المصحف…</div>';
   let data;try{data=await loadQ(b=>{const l=$('rLoad');if(l)l.textContent=`جارٍ تحميل المصحف… ${ar(Math.round(b/1024))} من ${ar(1320)} ك.ب`})}
   catch(e){$('rBody').innerHTML='<div class="loading">تعذّر تحميل المصحف. حدّث الصفحة وحاول مرة أخرى.</div>';return}
   if(curP!==p)return;
-  const mk=getMark(),notes=st.get('notes',{});let html='',open=false;
-  const close=()=>{if(open){html+='</div>';open=false}};
-  for(const [s,a] of list){
-    if(a===0){close();html+=`<div class="sname">سورة ${esc(META[s-1][0])}</div>`+(s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':'')}
-    if(!open){html+='<div class="text">';open=true}
-    const cls=(mk&&mk.s===s&&mk.a===a?' last':'')+(flash&&flash.s===s&&flash.a===a?' flash':'');
-    html+=`<span class="ay${cls}" data-s="${s}" data-i="${a}">${esc(data[s-1][3][a])} <span class="mk">﴿${ar(a+1)}﴾${notes[s+':'+a]?'✎':''}</span></span> `;
-  }
-  close();
-  const sn=surahs.map(s=>'سورة '+META[s-1][0]).join(' · ');
-  $('rBody').innerHTML=`<div class="mushaf q${flipDir?' go-'+flipDir:''}">${mk&&mk.p===p?'<i class="ribbon" title="علامة القراءة"></i>':''}<div class="pgh"><span>${esc(sn)}</span><span>الجزء ${ar(juzOf(list[0][0],list[0][1]))}</span></div>${html}<div class="pfoot">${ar(p)}</div></div>`;
+  FL=null;$('rBody').innerHTML=bookHTML(p,data);
   flipDir='';if(M.on)markPlaying();
   const f=flash&&$('rBody').querySelector('.ay.flash');flash=null;
   if(f)f.scrollIntoView({block:'center'});else scrollTo(0,0);
 }
+/* ===== page turning like a real mushaf (the left page turns over to the right) ===== */
+let FL=null,dg=null,noClick=0,wasTwo=SPREAD();
+function turnTarget(dir){const[r]=spreadOf(curP);
+  if(SPREAD())return dir==='next'?(r+2<=604?r+2:null):(r-2>=1?r-2:null);
+  return dir==='next'?(curP<604?curP+1:null):(curP>1?curP-1:null)}
+function flipSetup(dir){
+  const book=$('rBody').querySelector('.book');if(FL||!Q||!book||RM.matches)return false;
+  const target=turnTarget(dir);if(target==null)return false;
+  const two=SPREAD(),[r]=spreadOf(curP);let base,front,back,origin,from,to,half;
+  if(two){if(dir==='next'){base=[r,r+3];front=r+1;back=r+2;origin='right';from=0;to=180;half='l'}
+          else{base=[r-2,r+1];front=r;back=r-1;origin='left';from=0;to=-180;half='r'}}
+  else{if(dir==='next'){base=[curP+1];front=curP;back=0;origin='right';from=0;to=180}
+       else{base=[curP];front=curP-1;back=0;origin='right';from=180;to=0}half='f'}
+  const ph=n=>pageHTML(n>604?0:n,Q,sideOf(n,two));
+  book.classList.remove('go-next','go-prev');
+  book.innerHTML=`<div class="base">${base.map(ph).join('')}</div><div class="leaf ${half}" style="transform-origin:${origin} center"><div class="face f">${ph(front)}</div><div class="face b">${back?ph(back):`<div class="pg blank ${two?'r':'one'}"></div>`}</div></div>`;
+  const H=Math.max(...[...book.querySelectorAll('.pg')].map(x=>x.offsetHeight));
+  book.style.setProperty('--H',H+'px');book.style.setProperty('--sd',origin==='right'?'left':'right');book.classList.add('flipping');
+  $('aBar').hidden=true;
+  FL={dir,target,from,to,t:0,book,leaf:book.querySelector('.leaf'),w:Math.max(120,two?book.clientWidth:book.clientWidth)};
+  flipSet(0);return true;
+}
+function flipSet(t){FL.t=t;const a=FL.from+(FL.to-FL.from)*(Math.acos(1-2*t)/Math.PI);
+  FL.leaf.style.transform=`rotateY(${a.toFixed(2)}deg)`;FL.book.style.setProperty('--s',Math.abs(Math.sin(a*Math.PI/180)).toFixed(3))}
+function flipEnd(done){const L=FL;if(!L)return;const t0=L.t,t1=done?1:0,dur=Math.max(160,620*Math.abs(t1-t0)),st0=performance.now();
+  const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+  const step=now=>{if(FL!==L)return;const k=Math.min(1,(now-st0)/dur);flipSet(t0+(t1-t0)*ease(k));
+    if(k<1)return requestAnimationFrame(step);
+    if(done){goPage(L.target)}else{renderPage(curP)}};
+  requestAnimationFrame(step)}
+function turn(dir){if(FL)return;const t=turnTarget(dir);if(t==null)return;
+  if(flipSetup(dir))flipEnd(true);else goPage(t,dir)}
+$('rBody').addEventListener('pointerdown',e=>{if(FL||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+  const b=e.target.closest('.book');if(!b)return;let forced=null;
+  if(e.pointerType==='mouse'){const g=e.target.closest('.grab');if(!g)return;forced=g.dataset.d;e.preventDefault()}
+  dg={id:e.pointerId,x:e.clientX,y:e.clientY,dir:null,forced,h:[[e.timeStamp,e.clientX]]};
+  if(forced)try{e.target.setPointerCapture(e.pointerId)}catch(x){}});
+addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;
+  if(!dg.dir){if(Math.hypot(dx,dy)<10)return;
+    if(dg.forced)dg.dir=dg.forced;else{if(Math.abs(dx)<Math.abs(dy)*1.3){dg=null;return}dg.dir=dx>0?'next':'prev'}
+    if(!flipSetup(dg.dir)){dg=null;return}}
+  flipSet(Math.max(0,Math.min(1,(dg.dir==='next'?dx:-dx)/FL.w)));
+  dg.h.push([e.timeStamp,e.clientX]);if(dg.h.length>6)dg.h.shift()});
+addEventListener('pointerup',e=>{if(!dg||e.pointerId!==dg.id)return;const d=dg;dg=null;if(!d.dir||!FL)return;
+  const[t0,x0]=d.h[0],[t1,x1]=d.h[d.h.length-1],v=(x1-x0)/Math.max(1,t1-t0)*(d.dir==='next'?1:-1);
+  noClick=performance.now();flipEnd(FL.t>.35||(v>.3&&FL.t>.03))});
+addEventListener('pointercancel',e=>{if(dg&&e.pointerId===dg.id){if(dg.dir&&FL)flipEnd(false);dg=null}});
+addEventListener('resize',()=>{const t=SPREAD();if(t!==wasTwo){wasTwo=t;if(view()==='surah'&&!FL)renderPage(curP)}});
 function openSurahRoute(n){
   let s=n,a=0;if(pendingAyah){s=pendingAyah.s;a=pendingAyah.a;flash={s,a};pendingAyah=null}
   curS=s;location.replace('#page-'+pageOf(s,a));
@@ -118,7 +177,7 @@ function openSurahRoute(n){
 function openSurah(n){if(view()==='surah')renderPage(curP)}
 /* select an ayah */
 $('rBody').addEventListener('click',e=>{
-  const a=e.target.closest('.ay');if(!a)return;
+  if(FL||performance.now()-noClick<400)return;const a=e.target.closest('.ay');if(!a)return;
   $('rBody').querySelectorAll('.ay.sel').forEach(x=>x.classList.remove('sel'));
   a.classList.add('sel');selA={s:+a.dataset.s,a:+a.dataset.i};
   $('aBarT').textContent=`سورة ${META[selA.s-1][0]} · الآية ${ar(selA.a+1)}`;$('aBar').hidden=false;
@@ -138,13 +197,9 @@ $('goForm').addEventListener('submit',e=>{e.preventDefault();const n=parseInt($(
   if(!(n>=1&&n<=max)){toast(`اكتب رقم من ١ لـ ${ar(max)}`);return}
   flash={s:curS,a:n-1};$('goIn').value='';$('goIn').blur();goPage(pageOf(curS,n-1))});
 /* page flipping: Arabic mushaf — next page is to the left */
-$('pNext').onclick=()=>goPage(curP+1,'next');$('pPrev').onclick=()=>goPage(curP-1,'prev');
-let tx=null,ty=0;
-$('rBody').addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
-$('rBody').addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
-  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){if(dx>0)goPage(curP+1,'next');else goPage(curP-1,'prev')}},{passive:true});
+$('pNext').onclick=()=>turn('next');$('pPrev').onclick=()=>turn('prev');
 addEventListener('keydown',e=>{if(view()!=='surah'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
-  if(e.key==='ArrowLeft')goPage(curP+1,'next');else if(e.key==='ArrowRight')goPage(curP-1,'prev')});
+  if(e.key==='ArrowLeft')turn('next');else if(e.key==='ArrowRight')turn('prev')});
 /* quran index helpers */
 function drawContinue(){const m=getMark(),lp=st.get('lastPage',null);
   if(m){$('qCont').hidden=false;$('qCont').innerHTML=`<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg><span>علامة القراءة: سورة ${esc(META[m.s-1][0])} · الآية ${ar(m.a+1)} · صفحة ${ar(m.p)}</span><a href="#page-${m.p}">أكمل القراءة</a>`}
