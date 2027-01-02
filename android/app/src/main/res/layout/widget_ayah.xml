@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_aroot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:background="@drawable/widget_ayah_bg" android:padding="14dp" android:layoutDirection="rtl">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="آية اليوم · يقين" android:textColor="#8A6416" android:textSize="12sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_ayah" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+        android:fontFamily="@font/amiri_quran" android:textColor="#1A150A" android:textSize="20sp" android:lineSpacingMultiplier="1.1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11sp" android:autoSizeMaxTextSize="26sp" android:autoSizeStepGranularity="1sp" />
+    <TextView android:id="@+id/w_ref" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#5C5240" android:textSize="12sp" />
+</LinearLayout>

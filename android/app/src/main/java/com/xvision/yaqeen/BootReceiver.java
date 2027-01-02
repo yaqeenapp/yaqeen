@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         AdhanScheduler.scheduleAll(context);
+        try { WidgetUpdater.updateAll(context); } catch (Exception ignored) {}
         if (AdhanScheduler.prefs(context).getBoolean(DhikrService.KEY_ON, false)) {
             try {
                 ContextCompat.startForegroundService(context, new Intent(context, DhikrService.class));

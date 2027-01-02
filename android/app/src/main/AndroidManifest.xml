@@ -29,6 +29,14 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows a short Islamic remembrance (dhikr) as a notification each time the user unlocks the phone. The user turns it on and off in the app settings." />
         </service>
         <receiver android:name=".AdhanReceiver" android:exported="false" />
+        <receiver android:name=".PrayerWidget" android:exported="false" android:label="@string/widget_prayer_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prayer_info" />
+        </receiver>
+        <receiver android:name=".AyahWidget" android:exported="false" android:label="@string/widget_ayah_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayah_info" />
+        </receiver>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

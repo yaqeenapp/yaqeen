@@ -4,4 +4,8 @@
     <string name="title_activity_main">يقين</string>
     <string name="package_name">com.xvision.yaqeen</string>
     <string name="custom_url_scheme">com.xvision.yaqeen</string>
+    <string name="widget_prayer_name">مواقيت الصلاة — يقين</string>
+    <string name="widget_prayer_desc">الصلاة القادمة بعدّاد تنازلي ومواقيت اليوم</string>
+    <string name="widget_ayah_name">آية اليوم — يقين</string>
+    <string name="widget_ayah_desc">آية جديدة كل يوم</string>
 </resources>

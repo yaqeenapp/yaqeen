@@ -80,6 +80,27 @@ public class YaqeenNativePlugin extends Plugin {
         }
     }
 
+    /** Link (e.g. "#prayer") the app was opened with from a widget; read once by the web app. */
+    static volatile String pendingLink;
+
+    @PluginMethod
+    public void takeLink(PluginCall call) {
+        JSObject r = new JSObject();
+        String l = pendingLink;
+        pendingLink = null;
+        r.put("link", l);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void setWidgetData(PluginCall call) {
+        String data = call.getString("data");
+        if (data == null) { call.reject("no data"); return; }
+        AdhanScheduler.prefs(getContext()).edit().putString(WidgetUpdater.KEY, data).apply();
+        try { WidgetUpdater.updateAll(getContext()); } catch (Exception ignored) {}
+        call.resolve();
+    }
+
     @PluginMethod
     public void getLog(PluginCall call) {
         JSObject r = new JSObject();

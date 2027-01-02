@@ -23,15 +23,17 @@ const IC={
  tasbeeh:'<circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="8.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="8.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="15" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>'+P_('M12 17v5'),
  tafsir:P_('M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h5'),
  tracker:P_('M4 12l4 4 8-9M14 18h6M14 14h6'),
+ learn:P_('M4 5c3-1 5.5-.5 8 1.5C14.5 4.5 17 4 20 5v13c-3-1-5.5-.5-8 1.5C9.5 17.5 7 17 4 18zM12 6.5v13'),
+ quiz:P_('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3zM10.6 8.6a1.6 1.6 0 1 1 2.2 1.5c-.5.3-.8.7-.8 1.3'),
  contact:P_('M4 5h16v11H9l-5 4zM8 9h8M8 12h5'),
  calendar:P_('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5')+'<path d="M15.5 13.5a2.5 2.5 0 1 0 0 4 3 3 0 1 1 0-4z" fill="currentColor"/>'
 };
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
-const TOP=[['home','الرئيسية'],['quran','القرآن'],['listen','الاستماع'],['prayer','المواقيت'],['qibla','القبلة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['tafsir','التفسير'],['tracker','العبادات'],['calendar','التقويم'],['contact','تواصل']];
+const TOP=[['home','الرئيسية'],['quran','القرآن'],['listen','الاستماع'],['prayer','المواقيت'],['qibla','القبلة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['tafsir','التفسير'],['tracker','العبادات'],['calendar','التقويم'],['learn','تعلّم'],['contact','تواصل']];
 const BOT=[['home','الرئيسية'],['quran','القرآن'],['prayer','الصلاة'],['adhkar','الأذكار'],['tasbeeh','السبحة'],['contact','تواصل']];
 $('tnav').innerHTML=TOP.map(([k,t])=>`<a href="#${k}" data-k="${k}">${t}</a>`).join('');
 $('bnav').innerHTML=BOT.map(([k,t])=>`<a href="#${k}" data-k="${k}">${svg(k)}${t}</a>`).join('');
-const SECS=[['quran','القرآن الكريم','قراءة بالرسم العثماني'],['listen','الاستماع','بأصوات كبار القرّاء'],['prayer','مواقيت الصلاة','والأذان حسب موقعك'],['qibla','اتجاه القبلة','بوصلة حيّة'],['adhkar','أذكار الصباح والمساء','بعدّاد لكل ذكر'],['tasbeeh','السبحة الإلكترونية','عدّاد بأهداف'],['tafsir','التفسير والتدبر','الميسر وتأملاتك'],['tracker','متابعة العبادات','يومك خطوة بخطوة'],['calendar','التقويم الهجري','والمناسبات']];
+const SECS=[['quran','القرآن الكريم','قراءة بالرسم العثماني'],['listen','الاستماع','بأصوات كبار القرّاء'],['prayer','مواقيت الصلاة','والأذان حسب موقعك'],['qibla','اتجاه القبلة','بوصلة حيّة'],['adhkar','أذكار الصباح والمساء','بعدّاد لكل ذكر'],['tasbeeh','السبحة الإلكترونية','عدّاد بأهداف'],['tafsir','التفسير والتدبر','الميسر وتأملاتك'],['tracker','متابعة العبادات','يومك خطوة بخطوة'],['calendar','التقويم الهجري','والمناسبات'],['learn','دروس كل يوم','رحلة جزء عمّ'],['quiz','اختبر معلوماتك','أسئلة جديدة كل يوم']];
 $('hSec').innerHTML=SECS.map(([k,t,s])=>`<a href="#${k}">${svg(k)}<b>${t}</b><span>${s}</span></a>`).join('');
 
 /* ============ Quran data ============ */
@@ -687,7 +689,7 @@ const YQ=NV.Yaqeen||null;
 /* android raw-resource name of the adhan sound for this kind ('' = silent) */
 function rawSound(kind){const {v,fajr}=voiceOf(kind);if(v==='silent')return '';if(v==='chime')return 'reminder';return `adhan_${v}${fajr?'_fajr':''}`}
 let nativeAdhanCount=0,exactOK=true;
-async function scheduleNative(){
+async function scheduleNative(){setTimeout(()=>window.YL&&YL.pushWidget(),500);
   try{const p=await LN.getPending();const ids=(p.notifications||[]).map(n=>n.id).filter(id=>id>=1000&&id<=2999);if(ids.length)await LN.cancel({notifications:ids.map(id=>({id}))})}catch(e){}
   const all=buildEvents(31);
   // Android: the adhan itself is an alarm played by Yaqeen's own service (full sound + stop button)
@@ -728,6 +730,7 @@ applyTheme();
 /* ============ Settings ============ */
 $('sRec').innerHTML=RECITERS.map((r,i)=>`<option value="${i}">${esc(recName(i))}</option>`).join('');
 async function drawSettings(){
+  $('sAyd').checked=st.get('aydOn',true);
   $('sAdhan').checked=AL.adhan;$('gAdhan').classList.toggle('off',!AL.adhan);
   $('sPrayers').innerHTML=PR5.map(([k,n])=>`<div class="row"><div><b>${n}</b></div><label class="sw2"><input type="checkbox" data-p="${k}"${AL.prayers[k]?' checked':''} aria-label="أذان ${n}"><i></i></label></div>`).join('');
   $('sPre').value=AL.pre;$('sMorning').checked=AL.morning;$('sMOff').value=AL.mOff;$('sEvening').checked=AL.evening;$('sEOff').value=AL.eOff;
@@ -799,8 +802,7 @@ function drawHome(){homeWarn();
   $('tdTr').textContent=ar(pct(getTr(dkey())))+'٪';$('tdTs').textContent=ar(tsDay().n);
   const last=st.get('last',null);
   if(last){$('tdQ').href='#page-'+(last.p||pageOf(last.s,last.a));$('tdQt').textContent='سورة '+META[last.s-1][0];$('tdQs').textContent='علامة القراءة · الآية '+ar(last.a+1)}
-  const pool=[[QE.kursi,'البقرة',255],[QE.baq[0],'البقرة',285],[QE.baq[1],'البقرة',286],...QE.ikhlas.map((v,i)=>[v,'الإخلاص',i+1]),...QE.falaq.map((v,i)=>[v,'الفلق',i+1]),...QE.nas.map((v,i)=>[v,'الناس',i+1])];
-  const p=pool[Math.floor(Date.now()/864e5)%pool.length];$('hAyah').textContent=p[0];$('hAyahRef').textContent=`سورة ${p[1]} · ${ar(p[2])}`;
+  if(window.YL){YL.drawHomeLearn();YL.drawHomeAyd()}
 }
 let lastNx=null;
 setInterval(()=>{
@@ -812,19 +814,20 @@ setInterval(()=>{
 
 /* ============ Router ============ */
 function adhkarDefault(){const t=times(place(),0);if(!t)return 'morning';const n=new Date();return n>=t.fajr&&n<t.asr?'morning':'evening'}
-function view(){const h=location.hash.slice(1);if(/^(surah|page)-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','contact','settings'].includes(h)?h:'home'}
+function view(){const h=location.hash.slice(1);if(/^(surah|page)-\d+$/.test(h))return 'surah';if(/^tafsir-\d+$/.test(h))return 'tafsirs';if(h==='morning'||h==='evening'||h==='adhkar')return 'adhkar';if(/^lesson-\d+$/.test(h))return 'lesson';return ['quran','listen','prayer','qibla','tasbeeh','tafsir','notes','tracker','calendar','contact','learn','quiz','settings'].includes(h)?h:'home'}
 function route(){
   const h=location.hash.slice(1),v=view();
   if(h==='adhkar'){location.replace('#'+adhkarDefault());return}
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
-  const nk=v==='surah'?'quran':v==='tafsirs'||v==='notes'?'tafsir':v;
+  const nk=v==='surah'?'quran':v==='tafsirs'||v==='notes'?'tafsir':v==='lesson'||v==='quiz'?'learn':v;
   document.querySelectorAll('.tnav a,.bnav a').forEach(a=>a.classList.toggle('on',a.dataset.k===nk));
   if(v!=='surah')$('aBar').hidden=true;
   if(v!=='qibla'&&cmpOn)stopCompass();
   $('sheet').hidden=true;
-  const D={home:drawHome,quran:()=>{drawGrid($('sIn').value);drawContinue()},listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,contact:drawContact,settings:drawSettings};
+  const D={home:drawHome,quran:()=>{drawGrid($('sIn').value);drawContinue()},listen:drawListen,prayer:drawPrayer,qibla:drawQibla,tasbeeh:drawTasbeeh,tafsir:drawTafsirIndex,notes:()=>{drawNotes();loadQ().then(drawNotes).catch(()=>{})},tracker:drawTracker,calendar:drawCalendar,contact:drawContact,learn:()=>window.YL&&YL.drawLearn(),quiz:()=>window.YL&&YL.drawQuiz(),settings:drawSettings};
   if(v==='adhkar')drawAdhkar(h);
   else if(v==='surah'){const n=parseInt(h.split('-')[1],10)||1;if(h.startsWith('surah-')){openSurahRoute(Math.min(114,Math.max(1,n)));return}renderPage(Math.min(604,Math.max(1,n)))}
+  else if(v==='lesson'){if(window.YL)YL.openLesson((parseInt(h.slice(7))||1)-1)}
   else if(v==='tafsirs')openTafsir(Math.min(114,Math.max(1,parseInt(h.slice(7))||1)));
   else D[v]&&D[v]();
   if(v!=='surah')scrollTo(0,0);
@@ -854,6 +857,7 @@ function drawContact(){
   $('ctShareWa').href='https://wa.me/?text='+encodeURIComponent('يقين — رحلة قلب مطمئن 🤍\nقرآن وأذكار ومواقيت الصلاة والأذان، صدقة جارية\n'+SITE);
 }
 $('ctCopy').onclick=async()=>{try{await navigator.clipboard.writeText(SITE);toast('تم نسخ رابط يقين')}catch(e){toast(SITE)}};
+$('sAyd').onchange=e=>{st.set('aydOn',e.target.checked);if(e.target.checked&&window.YL)YL.showAyd(true)};
 addEventListener('hashchange',route);
 route();
 loadQ().catch(()=>{});
