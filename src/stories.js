@@ -153,6 +153,6 @@ const S={
  moonSplit:['انشقاق القمر',[[54,1]],()=>sky('night')+stars(60,29,120)+`<path d="M160 50 A36 36 0 0 0 160 122Z" fill="#f6e7b5"/><path d="M200 50 A36 36 0 0 1 200 122Z" fill="#f6e7b5"/>`+mountains(176,'#2c2a33','#1f1d24')],
 };
 const ORDER=Object.keys(S);
-function render(id){const s=S[id];if(!s)return '';return sceneBox(s[2](),s[0])}
+function render(id){const s=S[id];if(!s)return '';if((window.STORY_IMG||[]).includes(id))return `<img src="stories/${id}.webp" alt="${s[0]}" width="1200" height="675" loading="lazy" decoding="async">`;return sceneBox(s[2](),s[0])}
 return{S,ORDER,render};
 })();

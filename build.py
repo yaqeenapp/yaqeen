@@ -8,8 +8,17 @@ h=open(S('index.html'),encoding='utf-8').read().replace('__ARABIC__',parts[0]+pa
 assert '__' not in re.sub(r'<script.*?</script>','',h,flags=re.S).replace('__proto__','') or True
 os.makedirs(W('icons'),exist_ok=True); os.makedirs(W('audio'),exist_ok=True)
 open(W('index.html'),'w',encoding='utf-8').write(h)
+# صور القصص: story-img/<id>.jpg -> www/stories/<id>.webp
+from PIL import Image as _Im
+_SI=os.path.join(os.path.dirname(os.path.abspath(__file__)),'story-img');_SO=W('stories');os.makedirs(_SO,exist_ok=True);STORY_IMG=[]
+for _f in sorted(os.listdir(_SI)) if os.path.isdir(_SI) else []:
+    _id,_e=os.path.splitext(_f)
+    if _e.lower() not in('.jpg','.jpeg','.png','.webp'):continue
+    _out=os.path.join(_SO,_id+'.webp');STORY_IMG.append(_id)
+    if os.path.exists(_out) and os.path.getmtime(_out)>=os.path.getmtime(os.path.join(_SI,_f)):continue
+    _im=_Im.open(os.path.join(_SI,_f)).convert('RGB');_im.thumbnail((1200,675),_Im.LANCZOS);_im.save(_out,'WEBP',quality=72,method=6)
 TAN=str.maketrans({'\u0657':'\u08f0','\u065e':'\u08f1','\u0656':'\u08f2'})  # open tanween -> code points the Amiri Quran font draws
-open(W('data.js'),'w',encoding='utf-8').write('window.EMBED='+open(S('embed.json'),encoding='utf-8').read().translate(TAN)+';')
+open(W('data.js'),'w',encoding='utf-8').write('window.EMBED='+open(S('embed.json'),encoding='utf-8').read().translate(TAN)+';window.STORY_IMG='+json.dumps(STORY_IMG)+';')
 _a=open(S('app.js'),encoding='utf-8').read().rstrip(); assert _a.endswith('}'); open(W('app.js'),'w',encoding='utf-8').write(_a[:-1]+'\n'+open(S('stories.js'),encoding='utf-8').read()+'\n'+open(S('learn.js'),encoding='utf-8').read()+'\n}\n'); (os.path.exists(W('learn.js')) and os.remove(W('learn.js'))); open(W('pages.js'),'w').write('window.PAGES='+open(S('pages.json')).read()+';'); open(W('quran.json'),'w',encoding='utf-8').write(open(S('quran.json'),encoding='utf-8').read().translate(TAN))
 subprocess.run(['npx','esbuild',S('native-src.js'),'--bundle','--minify','--format=iife','--log-level=warning','--outfile='+W('native.js')],check=True,cwd=R)
 # ---- adhan voices: every folder in voices/ becomes a choice in the app ----

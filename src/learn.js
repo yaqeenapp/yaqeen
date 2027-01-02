@@ -236,7 +236,7 @@ async function openLesson(k){
   $('lsBody').querySelectorAll('.ay').forEach(el=>el.onclick=()=>lpPlay([[+el.dataset.s,+el.dataset.i]]));
   // القصص: رسومات رمزية بلا أشخاص
   const sto=storiesOf(it);
-  if(sto.length)$('lsStory').innerHTML='<h3>📖 من قصص القرآن</h3>'+sto.map(z=>`<figure class="story">${SC.render(z.id)}<figcaption><b>${esc(z.t)}</b><span class="q">${esc(q[z.ref[0]-1][3][z.ref[1]])}</span><small>سورة ${esc(sName(z.ref[0]))} · الآية ${ar(z.ref[1]+1)}</small></figcaption></figure>`).join('')+'<p class="note">الرسومات رمزية للمكان والأحداث فقط، بدون تصوير للأنبياء أو الملائكة أو الناس.</p>';
+  if(sto.length)$('lsStory').innerHTML='<h3>📖 من قصص القرآن</h3>'+sto.map(z=>`<figure class="story">${SC.render(z.id)}<figcaption><b>${esc(z.t)}</b><span class="q">${esc(q[z.ref[0]-1][3][z.ref[1]])}</span><small>سورة ${esc(sName(z.ref[0]))} · الآية ${ar(z.ref[1]+1)}</small></figcaption></figure>`).join('')+'<p class="note">الصور رمزية للمكان والأحداث فقط، بدون تصوير للأنبياء أو الملائكة أو الناس.</p>';
   Promise.all(ss0.map(s=>getTafsir(s).then(tf=>[s,tf]))).then(rs=>{const M2=new Map(rs);
     $('lsTf').innerHTML=list.map(([s,a])=>`<p><b>${ss0.length>1?esc(sName(s))+' ':''}${ar(a+1)}</b> ${esc((M2.get(s)||[])[a]||'')}</p>`).join('')}).catch(()=>{$('lsTf').innerHTML=`<p class="note">${TFERR}</p>`});
   // سؤالين من الدرس نفسه
