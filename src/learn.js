@@ -161,51 +161,104 @@ function showResult(){const N=QZ.list.length,s=qs();s.done++;s.right+=QZ.right;s
 $('qzDay').onclick=()=>startQuiz(true);$('qzRand').onclick=()=>startQuiz(false);
 $('qzClose').onclick=()=>{QZ=null;drawQuiz()};
 
-/* ================= دروس قصيرة كل يوم: رحلة جزء عمّ ================= */
-const PATH=[1,114,113,112,111,110,109,108,107,106,105,104,103,102,101,100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,83,82,81,80,79,78];
-const mins=s=>Math.max(5,Math.round(sCount(s)*0.6+4));
+/* ================= دروس قصيرة كل يوم: جزء عمّ ثم صفحة كل يوم حتى الختم ================= */
+const JA=[1,114,113,112,111,110,109,108,107,106,105,104,103,102,101,100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,83,82,81,80,79,78];
+// جزء عمّ سورةً سورة، ثم الصفحات ٢–٥٨١ (الفاتحة صفحة ١ وجزء عمّ من ٥٨٢ مغطّيين فوق)
+const PATH=JA.map(s=>({k:String(s),s})).concat(Array.from({length:580},(_,i)=>({k:'p'+(i+2),p:i+2})));
+const itemAyahs=it=>it.s?Array.from({length:sCount(it.s)},(_,i)=>[it.s,i]):ayahsOf(it.p);
+const mins=it=>{const n=it.s?sCount(it.s):ayahsOf(it.p).length;return Math.max(5,Math.round(n*(it.s?0.6:0.5)+4))};
+function itemTitle(it){if(it.s)return 'سورة '+sName(it.s);
+  const L=ayahsOf(it.p),ss=[...new Set(L.map(x=>x[0]))];
+  const part=ss.map(s=>{const a=L.filter(x=>x[0]===s);return `${sName(s)} ${ar(a[0][1]+1)}–${ar(a[a.length-1][1]+1)}`}).join(' · ');
+  return `صفحة ${ar(it.p)}: ${part}`}
+let STIDX=null;
+function storyIndex(){if(STIDX)return STIDX;STIDX={};
+  for(const id of SC.ORDER){const[t,refs]=SC.S[id];
+    for(const[s,a]of refs){if(s>META.length||a>sCount(s))continue;const p=pageOf(s,a-1),key=JA.includes(s)&&(s===1||p>=582)?String(s):'p'+p;
+      const L=STIDX[key]||(STIDX[key]=[]);if(!L.some(x=>x.id===id))L.push({id,t,ref:[s,a-1]})}}
+  return STIDX}
+const storiesOf=it=>storyIndex()[it.k]||[];
 function ls(){return st.get('lessons',{done:{},days:[]})}
-function lessonState(k){const L=ls(),s=PATH[k];if(L.done[s])return 'done';if(k===0)return 'open';
-  const prev=L.done[PATH[k-1]];if(!prev)return 'locked';return prev===dkey()?'tomorrow':'open'}
+function lessonState(k){const L=ls(),it=PATH[k];if(L.done[it.k])return 'done';if(k===0)return 'open';
+  const prev=L.done[PATH[k-1].k];if(!prev)return 'locked';return prev===dkey()?'tomorrow':'open'}
 function streak(){const L=ls(),set=new Set(L.days);let n=0,d=new Date();if(!set.has(dkey(d)))d=addDays(d,-1);while(set.has(dkey(d))){n++;d=addDays(d,-1)}return n}
-function todayLesson(){for(let k=0;k<PATH.length;k++){const x=lessonState(k);if(x!=='done')return{k,state:x}}return null}
+function todayLesson(){const L=ls();for(let k=0;k<PATH.length;k++){if(!L.done[PATH[k].k])return{k,state:lessonState(k)}}return null}
 function drawLearn(){
-  const L=ls(),n=Object.keys(L.done).length,t=todayLesson();
+  const L=ls(),n=PATH.filter(x=>L.done[x.k]).length,t=todayLesson();
   $('lnStreak').textContent=ar(streak());$('lnProg').textContent=`${ar(n)} من ${ar(PATH.length)} درس`;$('lnBar').style.width=(n/PATH.length*100)+'%';
-  $('lnList').innerHTML=PATH.map((s,k)=>{const x=lessonState(k);
-    return `<a class="ln ${x}" ${x==='open'||x==='done'?`href="#lesson-${k+1}"`:''}><span class="lnd">${x==='done'?'✓':ar(k+1)}</span><span class="lnt"><b>اليوم ${ar(k+1)}: سورة ${esc(sName(s))}</b><small>${x==='locked'?'🔒 يتفتح بعد الدرس اللي قبله':x==='tomorrow'?'🔒 يتفتح بكرة إن شاء الله':x==='done'?'خلّصته — تقدر تراجعه':`${ar(sCount(s))} آيات · حوالي ${ar(mins(s))} دقيقة`}</small></span></a>`}).join('');
-  if(t){const a=document.querySelector(`#lnList .ln:nth-child(${t.k+1})`);if(a)a.classList.add('cur')}
+  let lastJ=0,h='<div class="lnh">رحلة جزء عمّ</div>';
+  PATH.forEach((it,k)=>{
+    if(it.p){const j=juzOf(...ayahsOf(it.p)[0]);if(j!==lastJ){lastJ=j;h+=`<div class="lnh">الجزء ${ar(j)}${j===1?' — صفحة كل يوم':''}</div>`}}
+    const x=t&&t.k===k?t.state:(L.done[it.k]?'done':(t&&k<t.k?'open':'locked'));const sto=storiesOf(it);
+    h+=`<a class="ln ${x}${t&&t.k===k?' cur':''}" ${x==='open'||x==='done'?`href="#lesson-${k+1}"`:''}><span class="lnd">${x==='done'?'✓':ar(k+1)}</span><span class="lnt"><b>اليوم ${ar(k+1)}: ${esc(itemTitle(it))}</b><small>${x==='locked'?'🔒 يتفتح بعد الدرس اللي قبله':x==='tomorrow'?'🔒 يتفتح بكرة إن شاء الله':x==='done'?'خلّصته — تقدر تراجعه':`حوالي ${ar(mins(it))} دقيقة`}${sto.length?` · 📖 ${esc(sto.map(z=>z.t).join('، '))}`:''}</small></span></a>`});
+  $('lnList').innerHTML=h;
+  const c=$('lnList').querySelector('.ln.cur');if(c&&t&&t.k>3)setTimeout(()=>c.scrollIntoView({block:'center'}),50);
+}
+/* مشغّل الدرس: يقرأ الآيات بالترتيب من غير تكرار */
+const LA=new Audio();LA.preload='auto';let LQ=[],LI=0;
+function lpHL(){document.querySelectorAll('.lsa .ay.playing').forEach(x=>x.classList.remove('playing'));const q=LQ[LI];if(!q)return;
+  const el=document.querySelector(`.lsa .ay[data-s="${q[0]}"][data-i="${q[1]}"]`);if(el){el.classList.add('playing');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function lpBtn(){const b=$('lsPlay');if(b)b.textContent=LQ.length?'■ إيقاف':'▶ اسمع الدرس'}
+function lpPlay(list){lpStop();try{qa.pause()}catch(e){}try{if(M.on)stopMemo()}catch(e){}LQ=list;LI=0;lpGo()}
+function lpGo(){if(LI>=LQ.length){lpStop();return}const[s,i]=LQ[LI];LA.src=ayahUrl(MS.rec,s,i);LA.play().catch(()=>{toast('تعذّر تشغيل الصوت — اتأكد من النت');lpStop()});lpHL();lpBtn()}
+function lpStop(){LA.pause();LQ=[];LI=0;lpHL();lpBtn()}
+LA.addEventListener('ended',()=>{LI++;lpGo()});
+addEventListener('hashchange',()=>{if(view()!=='lesson'&&LQ.length)lpStop()});
+function qCompleteFrom(r,cands,label){
+  cands=cands.filter(([s,i])=>Q[s-1][3][i].split(' ').length>=6);if(!cands.length)return null;
+  const[s,i]=pick(cands,r),w=Q[s-1][3][i].split(' '),cut=Math.max(3,Math.min(w.length-3,Math.floor(w.length/2)));
+  const end=(ws,k)=>ws.slice(k,k+6).join(' ')+(ws.length>k+6?' …':'');const rest=end(w,cut),others=[];
+  const pool=shuffle(Array.from({length:sCount(s)},(_,x)=>[s,x]).concat(cands),r);
+  for(const[ss,ii]of pool){const ow=Q[ss-1][3][ii].split(' ');if(ow.length<6)continue;const t=end(ow,Math.min(ow.length-3,Math.floor(ow.length/2)));if(t!==rest&&!others.includes(t))others.push(t);if(others.length===3)break}
+  if(others.length<3)return null;
+  return{t:'mc',q:label||`أكمل الآية من سورة ${sName(s)}:`,qa:w.slice(0,cut).join(' ')+' …',a:rest,w:others,key:s+':'+i};
 }
 async function openLesson(k){
-  const s=PATH[k];if(s==null){location.replace('#learn');return}
+  const it=PATH[k];if(!it){location.replace('#learn');return}
   const x=lessonState(k);if(x==='locked'||x==='tomorrow'){toast(x==='tomorrow'?'الدرس ده هيتفتح بكرة إن شاء الله':'خلّص الدرس اللي قبله الأول');location.replace('#learn');return}
-  $('lsT').textContent=`اليوم ${ar(k+1)}: سورة ${sName(s)}`;$('lsM').textContent=`${ar(sCount(s))} آيات · حوالي ${ar(mins(s))} دقيقة · ${META[s-1][1]==='k'?'مكية':'مدنية'}`;
+  lpStop();
+  $('lsT').textContent=`اليوم ${ar(k+1)}: ${itemTitle(it)}`;
+  const ss0=it.s?[it.s]:[...new Set(ayahsOf(it.p).map(z=>z[0]))];
+  $('lsM').textContent=`${(n=>ar(n)+(n>=3&&n<=10?' آيات':' آية'))(it.s?sCount(it.s):ayahsOf(it.p).length)} · حوالي ${ar(mins(it))} دقيقة · ${ss0.map(s=>META[s-1][1]==='k'?'مكية':'مدنية').filter((v,i,a)=>a.indexOf(v)===i).join(' و')}`;
   $('lsBody').innerHTML='<div class="loading">جارٍ التحميل…</div>';$('lsQ').innerHTML='';$('lsDone').hidden=true;
   let q;try{q=await loadQ()}catch(e){$('lsBody').innerHTML='<div class="loading">تعذّر تحميل المصحف</div>';return}
-  const V=q[s-1][3];
-  $('lsBody').innerHTML=`<div class="lsa q">${s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}${V.map((v,i)=>`<span class="ay" data-s="${s}" data-i="${i}">${esc(v)}<span class="an">${ar(i+1)}</span></span> `).join('')}</div>
-    <div class="lsbtns"><button class="qbtn" id="lsPlay">▶ اسمع السورة</button><a class="qbtn sec" href="#page-${pageOf(s,0)}">افتحها في المصحف</a></div>
+  const list=itemAyahs(it);let html='',open=false;
+  for(const[s,a]of list){
+    if(a===0){if(open){html+='</div>';open=false}html+=`<div class="sname"><span>سورة ${esc(sName(s))}</span></div>${s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`}
+    if(!open){html+='<div class="text">';open=true}
+    html+=`<span class="ay" data-s="${s}" data-i="${a}">${esc(q[s-1][3][a])}<span class="an">${ar(a+1)}</span></span> `}
+  if(open)html+='</div>';
+  $('lsBody').innerHTML=`<div class="lsa q mushaf">${html}</div>
+    <div class="lsbtns"><button class="qbtn" id="lsPlay">▶ اسمع الدرس</button><a class="qbtn sec" href="#page-${it.p||pageOf(it.s,0)}">افتحها في المصحف</a></div>
+    <div id="lsStory"></div>
     <h3>المعنى — التفسير الميسر</h3><div id="lsTf" class="lstf"><div class="loading">جارٍ تحميل التفسير…</div></div>`;
-  $('lsPlay').onclick=()=>startMemo(s,0,V.length-1);
-  $('lsBody').querySelectorAll('.ay').forEach(el=>el.onclick=()=>playOneAyah(s,+el.dataset.i));
-  getTafsir(s).then(tf=>{$('lsTf').innerHTML=tf.map((t,i)=>`<p><b>${ar(i+1)}</b> ${esc(t)}</p>`).join('')}).catch(()=>{$('lsTf').innerHTML=`<p class="note">${TFERR}</p>`});
-  // سؤالين من السورة نفسها
-  const r=seeded(s*101),qs2=[qComplete(r,s),qCount(r,s)].filter(Boolean);
+  $('lsPlay').onclick=()=>{if(LQ.length)lpStop();else lpPlay(list)};
+  $('lsBody').querySelectorAll('.ay').forEach(el=>el.onclick=()=>lpPlay([[+el.dataset.s,+el.dataset.i]]));
+  // القصص: رسومات رمزية بلا أشخاص
+  const sto=storiesOf(it);
+  if(sto.length)$('lsStory').innerHTML='<h3>📖 من قصص القرآن</h3>'+sto.map(z=>`<figure class="story">${SC.render(z.id)}<figcaption><b>${esc(z.t)}</b><span class="q">${esc(q[z.ref[0]-1][3][z.ref[1]])}</span><small>سورة ${esc(sName(z.ref[0]))} · الآية ${ar(z.ref[1]+1)}</small></figcaption></figure>`).join('')+'<p class="note">الرسومات رمزية للمكان والأحداث فقط، بدون تصوير للأنبياء أو الملائكة أو الناس.</p>';
+  Promise.all(ss0.map(s=>getTafsir(s).then(tf=>[s,tf]))).then(rs=>{const M2=new Map(rs);
+    $('lsTf').innerHTML=list.map(([s,a])=>`<p><b>${ss0.length>1?esc(sName(s))+' ':''}${ar(a+1)}</b> ${esc((M2.get(s)||[])[a]||'')}</p>`).join('')}).catch(()=>{$('lsTf').innerHTML=`<p class="note">${TFERR}</p>`});
+  // سؤالين من الدرس نفسه
+  const r=seeded(k*101+7);let qs2=[];
+  const a1=qCompleteFrom(r,list);if(a1)qs2.push(a1);
+  const a2=qCompleteFrom(r,list.filter(([s,i])=>!a1||a1.key!==s+':'+i));if(a2)qs2.push(a2);
+  if(qs2.length<2)qs2.push(qCount(r,ss0[0]));
   let right=0,answered=0;
-  $('lsQ').innerHTML='<h3>سؤالين سريعين</h3>'+qs2.map((qq,n)=>{const o=shuffle([qq.a,...qq.w],seeded(s*7+n));qq._o=o;
-    return `<div class="card lsqq" data-n="${n}"><p><b>${esc(qq.q)}</b>${qq.qa?`<br><span class="q">${esc(qq.qa)}</span>`:''}</p><div class="qzo${qq.qa?' qv':''}">${o.map((x,i)=>`<button class="qo" data-i="${i}"><span class="qt">${esc(x)}</span><i></i></button>`).join('')}</div></div>`}).join('');
+  $('lsQ').innerHTML='<h3>سؤالين سريعين</h3>'+qs2.map((qq,n)=>{const o=shuffle([qq.a,...qq.w],seeded(k*7+n));qq._o=o;
+    return `<div class="card lsqq" data-n="${n}"><p><b>${esc(qq.q)}</b>${qq.qa?`<br><span class="q">${esc(qq.qa)}</span>`:''}</p><div class="qzo${qq.qa?' qv':''}">${o.map((x2,i)=>`<button class="qo" data-i="${i}"><span class="qt">${esc(x2)}</span><i></i></button>`).join('')}</div></div>`}).join('');
   $('lsQ').querySelectorAll('.lsqq').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('.qo');if(!b||c.dataset.ok)return;const qq=qs2[+c.dataset.n],o=qq._o[+b.dataset.i],ok=o===qq.a;c.dataset.ok=1;answered++;if(ok)right++;
-    c.querySelectorAll('.qo').forEach((x,i)=>{const isA=qq._o[i]===qq.a;x.classList.toggle('ok',isA);if(x===b&&!ok)x.classList.add('bad');x.querySelector('i').textContent=isA?'✓':(x===b?'✗':'')});
+    c.querySelectorAll('.qo').forEach((x2,i)=>{const isA=qq._o[i]===qq.a;x2.classList.toggle('ok',isA);if(x2===b&&!ok)x2.classList.add('bad');x2.querySelector('i').textContent=isA?'✓':(x2===b?'✗':'')});
     if(answered===qs2.length){$('lsDone').hidden=false;$('lsDoneT').textContent=`جاوبت ${ar(right)} من ${ar(qs2.length)} صح`}}));
-  const L=ls();if(L.done[s]){$('lsDone').hidden=false;$('lsDoneT').textContent='خلّصت الدرس ده قبل كده';}
-  $('lsFin').onclick=()=>{const L2=ls();const first=!L2.done[s];L2.done[s]=L2.done[s]||dkey();if(!L2.days.includes(dkey()))L2.days.push(dkey());if(L2.days.length>400)L2.days=L2.days.slice(-400);st.set('lessons',L2);
-    toast(first?`أحسنت! ⚡ استمرارك ${ar(streak())} يوم — الدرس الجاي بكرة إن شاء الله`:'تمت المراجعة');location.hash='#learn'};
+  const L=ls();if(L.done[it.k]){$('lsDone').hidden=false;$('lsDoneT').textContent='خلّصت الدرس ده قبل كده';}
+  $('lsFin').onclick=()=>{const L2=ls();const first=!L2.done[it.k];L2.done[it.k]=L2.done[it.k]||dkey();if(!L2.days.includes(dkey()))L2.days.push(dkey());if(L2.days.length>400)L2.days=L2.days.slice(-400);st.set('lessons',L2);
+    lpStop();toast(first?`أحسنت! ⚡ استمرارك ${ar(streak())} يوم — الدرس الجاي بكرة إن شاء الله`:'تمت المراجعة');location.hash='#learn'};
 }
 function drawHomeLearn(){const t=todayLesson(),n=streak();
   $('hLnS').textContent=ar(n);
-  if(!t){$('hLnT').textContent='خلّصت رحلة جزء عمّ كلها! ما شاء الله';$('hLn').href='#learn';return}
-  const s=PATH[t.k];$('hLnT').textContent=t.state==='tomorrow'?'درس بكرة: سورة '+sName(s):`اليوم ${ar(t.k+1)}: سورة ${sName(s)}`;
-  $('hLnM').textContent=t.state==='tomorrow'?'خلّصت درس النهارده 👍':`حوالي ${ar(mins(s))} دقيقة`;$('hLn').href=t.state==='open'?`#lesson-${t.k+1}`:'#learn';
+  if(!t){$('hLnT').textContent='ختمت القرآن في رحلة يقين! ما شاء الله';$('hLn').href='#learn';$('hLnM').textContent='';return}
+  const it=PATH[t.k];$('hLnT').textContent=t.state==='tomorrow'?'درس بكرة: '+itemTitle(it):`اليوم ${ar(t.k+1)}: ${itemTitle(it)}`;
+  $('hLnM').textContent=t.state==='tomorrow'?'خلّصت درس النهارده 👍':`حوالي ${ar(mins(it))} دقيقة`+(storiesOf(it).length?' · 📖 فيه قصة':'');$('hLn').href=t.state==='open'?`#lesson-${t.k+1}`:'#learn';
   const qd=qs().days[dkey()];$('hQzM').textContent=qd!=null?`نتيجتك النهارده ${ar(qd)} من ٦`:'٦ أسئلة جديدة النهارده';
 }
 

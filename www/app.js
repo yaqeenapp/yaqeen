@@ -873,6 +873,108 @@ if('serviceWorker' in navigator&&!NATIVE&&!SANDBOX){try{
 window.claude?.hot?.snapshot?.(()=>({q:$('sIn').value}));
 window.claude?.hot?.ready?.(d=>{if(d&&d.q){$('sIn').value=d.q;if(view()==='quran')drawGrid(d.q)}});
 
+/* يقين — مشاهد رمزية لقصص القرآن
+   القاعدة: لا يُرسم أي إنسان ولا نبي ولا مَلَك، ولا أي تجسيد لله عز وجل. المشاهد أماكن وأشياء وحيوانات ذكرها القرآن فقط. */
+const SC=(()=>{
+let uid=0;
+const G={sand:'#e8c98f',dune:'#d9b377',dune2:'#c99f5e',rock:'#a7825a',rock2:'#8b6a47',sea:'#2f6f93',sea2:'#3f86ad',foam:'#d8ecf4',green:'#4f8a5b',green2:'#6aa56f',trunk:'#7a5230',gold:'#e3b65a',dark:'#1d2430'};
+const T=(x,y,s,inner,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-s:s} ${s})">${inner}</g>`;
+function sky(kind){const id='k'+(++uid);const c={day:['#9cc3e8','#f3e6cf'],dusk:['#f1b27a','#f8e3c4'],night:['#0e1f36','#2c4668'],storm:['#4b5563','#9aa5b1'],dawn:['#b7cde6','#f6ddc2']}[kind]||['#9cc3e8','#f3e6cf'];
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="360" height="200" fill="url(#${id})"/>`}
+const sun=(x,y,r=18,c='#fbd46d')=>`<circle cx="${x}" cy="${y}" r="${r*1.7}" fill="${c}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const moon=(x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#f6e7b5"/><circle cx="${x+r*.45}" cy="${y-r*.25}" r="${r*.88}" fill="#13263f"/>`;
+function stars(n,seed=3,yMax=110){let s=seed,o='';const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<n;i++)o+=`<circle cx="${(r()*350+5).toFixed(0)}" cy="${(r()*yMax+5).toFixed(0)}" r="${(r()*1.1+.5).toFixed(1)}" fill="#fff" opacity="${(r()*.5+.5).toFixed(2)}"/>`;return o}
+const dunes=(y=150,c=G.dune,c2=G.dune2)=>`<path d="M0 ${y} Q60 ${y-22} 130 ${y-4} T260 ${y-10} T360 ${y-2} V200 H0Z" fill="${c2}"/><path d="M0 ${y+14} Q90 ${y-6} 180 ${y+12} T360 ${y+6} V200 H0Z" fill="${c}"/>`;
+const ground=(y=160,c=G.sand)=>`<rect y="${y}" width="360" height="${200-y}" fill="${c}"/>`;
+const mountains=(y=150,c='#9b8466',c2='#7d6a52')=>`<path d="M0 ${y} L50 ${y-55} L95 ${y-20} L140 ${y-70} L200 ${y-15} L250 ${y-60} L300 ${y-25} L360 ${y-50} V${y+10} H0Z" fill="${c2}"/><path d="M0 ${y+4} L70 ${y-30} L130 ${y-4} L190 ${y-42} L260 ${y-2} L330 ${y-34} L360 ${y-18} V${y+12} H0Z" fill="${c}"/>`;
+const waves=(y,c=G.sea,amp=8)=>{let d=`M0 ${y}`;for(let x=0;x<=360;x+=30)d+=` Q${x+15} ${y-amp} ${x+30} ${y}`;return `<path d="${d} V200 H0Z" fill="${c}"/>`};
+const palm=(x,y,s=1)=>T(x,y,s,`<path d="M0 0 Q-4 -30 4 -62" stroke="${G.trunk}" stroke-width="6" fill="none" stroke-linecap="round"/>${[[-38,-52],[-30,-74],[6,-84],[34,-72],[40,-50]].map(([a,b])=>`<path d="M4 -62 Q${(a/2).toFixed(0)} ${b-6} ${a} ${b}" stroke="${G.green}" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}<circle cx="2" cy="-58" r="4" fill="#8a4b22"/><circle cx="8" cy="-57" r="4" fill="#9a5628"/>`);
+const tree=(x,y,s=1,c=G.green)=>T(x,y,s,`<rect x="-4" y="-40" width="8" height="40" fill="${G.trunk}"/><circle cx="0" cy="-52" r="24" fill="${c}"/><circle cx="-16" cy="-42" r="14" fill="${c}"/><circle cx="16" cy="-42" r="14" fill="${c}"/>`);
+const camel=(x,y,s=1,flip,c='#b07a45')=>T(x,y,s,`<path d="M-28 -18 Q-26 -30 -14 -30 Q-10 -46 0 -38 Q6 -50 14 -36 Q18 -30 22 -36 L26 -48 Q30 -52 34 -48 L35 -42 L30 -41 L27 -28 Q25 -18 20 -17 L20 0 L16 0 L15 -16 L-14 -16 L-15 0 L-19 0 L-20 -16 Q-27 -15 -28 -18Z" fill="${c}"/>`,flip);
+const elephant=(x,y,s=1,flip)=>T(x,y,s,`<ellipse cx="0" cy="-30" rx="34" ry="22" fill="#8d8f96"/><circle cx="30" cy="-38" r="15" fill="#8d8f96"/><path d="M40 -34 Q52 -20 44 -4" stroke="#8d8f96" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M26 -46 Q14 -40 20 -28" fill="#7c7e86"/><rect x="-26" y="-14" width="10" height="14" fill="#7c7e86"/><rect x="-8" y="-14" width="10" height="14" fill="#7c7e86"/><rect x="12" y="-14" width="10" height="14" fill="#7c7e86"/><circle cx="34" cy="-41" r="1.8" fill="#222"/>`,flip);
+const bird=(x,y,s=1,c='#3a2f2a')=>T(x,y,s,`<path d="M-10 0 Q-5 -7 0 0 Q5 -7 10 0 Q5 -3 0 2 Q-5 -3 -10 0Z" fill="${c}"/>`);
+const pebble=(x,y,r=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#6b4f3a"/>`;
+const fire=(x,y,s=1)=>T(x,y,s,`<path d="M-14 0 Q-18 -20 -6 -34 Q-6 -22 0 -20 Q-2 -36 8 -46 Q8 -30 16 -22 Q20 -10 14 0Z" fill="#e8590c"/><path d="M-7 0 Q-9 -12 -2 -20 Q0 -12 4 -12 Q4 -22 9 -28 Q12 -16 10 0Z" fill="#fcc419"/>`);
+const cave=(x,y,s=1,c=G.rock)=>T(x,y,s,`<path d="M-90 0 Q-70 -80 0 -90 Q70 -80 90 0Z" fill="${c}"/><path d="M-60 -10 Q-50 -60 0 -66 Q50 -60 60 -10Z" fill="${G.rock2}" opacity=".5"/><path d="M-26 0 Q-24 -40 0 -44 Q24 -40 26 0Z" fill="#1a1410"/>`);
+const dog=(x,y,s=1)=>T(x,y,s,`<path d="M-22 0 Q-24 -10 -12 -12 L10 -12 Q14 -20 22 -18 L28 -12 Q30 -8 26 -6 L20 -6 L20 0Z" fill="#6b4a2f"/><path d="M20 -18 L24 -26 L26 -17Z" fill="#5a3e27"/><path d="M-22 -4 L-32 -8" stroke="#6b4a2f" stroke-width="3" stroke-linecap="round"/><path d="M14 0 L34 0" stroke="#6b4a2f" stroke-width="4" stroke-linecap="round"/>`);
+const well=(x,y,s=1)=>T(x,y,s,`<rect x="-26" y="-24" width="52" height="24" fill="#a58b6c"/><ellipse cx="0" cy="-24" rx="26" ry="7" fill="#7d6a52"/><ellipse cx="0" cy="-24" rx="20" ry="4.5" fill="#1d1a16"/><path d="M-22 -24 V-60 M22 -24 V-60 M-26 -60 H26" stroke="${G.trunk}" stroke-width="4"/><path d="M0 -60 V-38" stroke="#c9a46a" stroke-width="1.5"/><path d="M-6 -38 H6 L4 -30 H-4Z" fill="#7a5230"/>${[-20,-6,8].map(v=>`<path d="M-26 ${-24+8+v/4} H26" stroke="#8d7558" stroke-width="1" opacity=".5"/>`).join('')}`);
+const cow=(x,y,s=1,w=1,c='#c98f4f',flip)=>T(x,y,s,`<rect x="${-22*w}" y="-30" width="${44*w}" height="${20*Math.min(1.2,w)}" rx="${9*w}" fill="${c}"/><path d="M${22*w-2} -28 L${22*w+12} -30 L${22*w+14} -20 L${22*w+4} -16Z" fill="${c}"/><path d="M${22*w+8} -30 l-4 -6 M${22*w+12} -30 l4 -6" stroke="#f0e6d2" stroke-width="2"/>${[-18*w,-9*w,8*w,17*w].map(v=>`<rect x="${v}" y="-12" width="4" height="12" fill="${c}"/>`).join('')}<path d="M${-22*w} -24 q-6 4 -4 12" stroke="${c}" stroke-width="2" fill="none"/>`,flip);
+const ear=(x,y,s=1,c='#d9a441')=>T(x,y,s,`<path d="M0 0 V-34" stroke="${c==='#d9a441'?'#b98a2e':'#4f8a5b'}" stroke-width="2"/>${[0,1,2,3,4].map(i=>`<ellipse cx="-3" cy="${-30+i*5}" rx="3" ry="4.5" fill="${c}" transform="rotate(-25 -3 ${-30+i*5})"/><ellipse cx="3" cy="${-28+i*5}" rx="3" ry="4.5" fill="${c}" transform="rotate(25 3 ${-28+i*5})"/>`).join('')}`);
+const column=(x,y,h=90,c='#d8c3a0')=>`<rect x="${x-9}" y="${y-h}" width="18" height="${h}" fill="${c}"/><rect x="${x-14}" y="${y-h-8}" width="28" height="8" fill="#c4ab83"/><rect x="${x-13}" y="${y-6}" width="26" height="6" fill="#c4ab83"/>${[-4,2].map(d=>`<path d="M${x+d} ${y-h} V${y}" stroke="#bda47c" stroke-width="1.5"/>`).join('')}`;
+const rockHouses=(x,y,s=1)=>T(x,y,s,`<path d="M-80 0 L-70 -90 L-20 -110 L40 -100 L80 -70 L90 0Z" fill="#b27a55"/>${[[-50,-40],[-10,-60],[30,-38],[-20,-20],[55,-18]].map(([a,b])=>`<path d="M${a-9} ${b+20} V${b} Q${a} ${b-12} ${a+9} ${b} V${b+20}Z" fill="#5b3a27"/><rect x="${a-13}" y="${b+20}" width="26" height="3" fill="#8e5d40"/>`).join('')}`);
+const tent=(x,y,s=1,c='#d9c7a3')=>T(x,y,s,`<path d="M-24 0 L0 -30 L24 0Z" fill="${c}"/><path d="M0 -30 L-5 0 H5Z" fill="#8d7558"/><path d="M0 -30 V-38" stroke="#5a4633" stroke-width="2"/>`);
+const kaaba=(x,y,s=1)=>T(x,y,s,`<path d="M-30 0 V-46 L0 -54 V-8Z" fill="#15120f"/><path d="M0 -8 V-54 L26 -48 V-4Z" fill="#26221d"/><path d="M-30 -36 L0 -44 L26 -38" stroke="${G.gold}" stroke-width="4" fill="none"/><path d="M-16 -4 V-18 H-8 V-6Z" fill="#b8892c"/>`);
+const mosque=(x,y,s=1,c='#24344f')=>T(x,y,s,`<rect x="-40" y="-34" width="80" height="34" fill="${c}"/><path d="M-26 -34 Q-26 -70 0 -74 Q26 -70 26 -34Z" fill="${c}"/><path d="M0 -74 V-84" stroke="${c}" stroke-width="2"/><rect x="50" y="-90" width="10" height="90" fill="${c}"/><path d="M48 -90 L55 -104 L62 -90Z" fill="${c}"/>${[-28,-12,4,20].map(v=>`<path d="M${v} 0 V-14 Q${v+4} -20 ${v+8} -14 V0Z" fill="#f6d98a" opacity=".8"/>`).join('')}`);
+const ark=(x,y,s=1)=>T(x,y,s,`<path d="M-80 -20 L80 -20 Q70 6 40 10 L-40 10 Q-70 6 -80 -20Z" fill="#8a5a33"/><path d="M-78 -14 H78" stroke="#6b4423" stroke-width="3"/><rect x="-40" y="-52" width="80" height="32" fill="#a06d40"/><path d="M-46 -52 L0 -70 L46 -52Z" fill="#6b4423"/>${[-28,-8,12].map(v=>`<rect x="${v}" y="-44" width="12" height="10" fill="#3d2a1a"/>`).join('')}`);
+const boat=(x,y,s=1,hole)=>T(x,y,s,`<path d="M-40 -10 H40 Q30 8 0 10 Q-30 8 -40 -10Z" fill="#8a5a33"/><path d="M0 -10 V-58" stroke="#5a3b22" stroke-width="3"/><path d="M2 -56 L30 -18 H2Z" fill="#efe2c4"/>${hole?'<path d="M-14 -4 l4 -3 l3 4 l-3 4Z" fill="#1d1a16"/><path d="M-12 2 q-2 6 2 10" stroke="#9fd3ea" stroke-width="2" fill="none"/>':''}`);
+const whale=(x,y,s=1)=>T(x,y,s,`<path d="M-70 0 Q-60 -40 0 -40 Q50 -40 70 -10 L96 -34 L90 0 L96 30 L70 8 Q40 30 -10 26 Q-60 24 -70 0Z" fill="#35506b"/><path d="M-60 6 Q-20 22 40 14" stroke="#8fb3c9" stroke-width="3" fill="none"/><circle cx="-44" cy="-10" r="3" fill="#0b1520"/>`);
+const ant=(x,y,s=1)=>T(x,y,s,`<ellipse cx="-8" cy="-4" rx="4" ry="3" fill="#2b1d14"/><ellipse cx="0" cy="-4" rx="3" ry="2.5" fill="#2b1d14"/><ellipse cx="8" cy="-5" rx="5" ry="3.5" fill="#2b1d14"/><path d="M-2 -2 l-4 5 M0 -2 l0 5 M2 -2 l4 5 M-9 -6 l-4 -4" stroke="#2b1d14" stroke-width="1"/>`);
+const hoopoe=(x,y,s=1)=>T(x,y,s,`<ellipse cx="0" cy="-14" rx="16" ry="10" fill="#d98c4a"/><circle cx="14" cy="-22" r="7" fill="#d98c4a"/><path d="M14 -28 L8 -42 L16 -32 L18 -44 L20 -30 L26 -40 L20 -26Z" fill="#c2692c"/><path d="M20 -22 L34 -18 L20 -19Z" fill="#3a2a1f"/><path d="M-14 -16 L-30 -10 L-14 -8Z" fill="#2b2b2b"/><path d="M-10 -18 H6 M-10 -14 H6 M-10 -10 H6" stroke="#fff" stroke-width="1.6"/><path d="M-2 -4 V4 M4 -4 V4" stroke="#6b4a2f" stroke-width="2"/><circle cx="16" cy="-23" r="1.3" fill="#111"/>`);
+const throne=(x,y,s=1)=>T(x,y,s,`<rect x="-26" y="-84" width="52" height="60" rx="8" fill="${G.gold}"/><rect x="-18" y="-76" width="36" height="46" rx="5" fill="#a0221e"/><rect x="-32" y="-30" width="64" height="14" rx="4" fill="#c99a3c"/><rect x="-30" y="-16" width="8" height="16" fill="#b8892c"/><rect x="22" y="-16" width="8" height="16" fill="#b8892c"/><circle cx="0" cy="-90" r="7" fill="${G.gold}"/>`);
+const basket=(x,y,s=1)=>T(x,y,s,`<path d="M-26 -8 Q0 14 26 -8Z" fill="#b5884d"/><path d="M-26 -8 H26" stroke="#8d6533" stroke-width="3"/>${[-16,-6,4,14].map(v=>`<path d="M${v} -8 q2 8 0 12" stroke="#8d6533" stroke-width="1.5" fill="none"/>`).join('')}<path d="M-20 -8 Q0 -16 20 -8" fill="#efe2c4"/>`);
+const reeds=(x,y,n=5)=>{let o='';for(let i=0;i<n;i++){const xx=x+i*7;o+=`<path d="M${xx} ${y} Q${xx+3} ${y-30} ${xx-2} ${y-46-i%3*6}" stroke="#5f8a45" stroke-width="3" fill="none"/>`}return o};
+const damWall=(x,y,broken)=>`<rect x="${x-70}" y="${y-44}" width="140" height="44" fill="#9d8a72"/>${[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>`<rect x="${x-70+c*20+(r%2?10:0)}" y="${y-44+r*15}" width="19" height="14" fill="none" stroke="#7f6e58" stroke-width="1"/>`).join('')).join('')}${broken?`<path d="M${x-6} ${y-44} l8 14 l-6 10 l10 20" stroke="#3a2f24" stroke-width="3" fill="none"/><path d="M${x} ${y-10} Q${x+30} ${y+10} ${x+90} ${y+30} L${x+120} ${y+40} L${x-30} ${y+40} Q${x-10} ${y+10} ${x} ${y-10}Z" fill="${G.sea2}" opacity=".9"/>`:''}`;
+const crow=(x,y,s=1)=>T(x,y,s,`<ellipse cx="0" cy="-12" rx="14" ry="9" fill="#151515"/><circle cx="12" cy="-20" r="6" fill="#151515"/><path d="M17 -20 L26 -17 L17 -16Z" fill="#333"/><path d="M-12 -14 L-24 -8 L-12 -8Z" fill="#151515"/><path d="M-2 -4 V2 M4 -4 V2" stroke="#333" stroke-width="2"/><ellipse cx="30" cy="2" rx="12" ry="3" fill="#6b4f3a"/>`);
+const ram=(x,y,s=1)=>T(x,y,s,`${[[-20,-24],[-8,-30],[6,-28],[-14,-14],[2,-16],[14,-20]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="11" fill="#f1ece1"/>`).join('')}<ellipse cx="26" cy="-28" rx="9" ry="11" fill="#e6dfd0"/><path d="M22 -36 q-10 -10 -2 -16 q8 -4 8 6 q0 6 -6 4" stroke="#9c7a4d" stroke-width="4" fill="none"/>${[-18,-8,6,16].map(v=>`<rect x="${v}" y="-8" width="4" height="10" fill="#5a4633"/>`).join('')}<circle cx="29" cy="-29" r="1.4" fill="#222"/>`);
+const table=(x,y,s=1)=>T(x,y,s,`<rect x="-50" y="-34" width="100" height="8" rx="3" fill="#8a5a33"/><rect x="-44" y="-26" width="6" height="26" fill="#6b4423"/><rect x="38" y="-26" width="6" height="26" fill="#6b4423"/><ellipse cx="-22" cy="-38" rx="14" ry="5" fill="#efe2c4"/><ellipse cx="8" cy="-38" rx="12" ry="5" fill="#efe2c4"/><circle cx="-22" cy="-42" r="5" fill="#d9a441"/><circle cx="8" cy="-42" r="4" fill="#c0392b"/><circle cx="32" cy="-40" r="6" fill="#d9a441"/>`);
+const mihrab=(x,y,s=1)=>T(x,y,s,`<path d="M-50 0 V-80 Q-50 -120 0 -126 Q50 -120 50 -80 V0Z" fill="#d7c29d"/><path d="M-34 0 V-74 Q-34 -104 0 -108 Q34 -104 34 -74 V0Z" fill="#7a5d3a"/><path d="M-34 -74 Q-34 -104 0 -108 Q34 -104 34 -74" stroke="${G.gold}" stroke-width="3" fill="none"/><path d="M-22 -8 Q0 8 22 -8Z" fill="#b5884d"/>${[[-10,-14,'#7b3f8f'],[0,-16,'#c0392b'],[10,-14,'#e3a72f'],[-4,-22,'#6aa56f'],[6,-22,'#7b3f8f']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="5" fill="${c}"/>`).join('')}`);
+const wall=(x,y,w=90,h=54,lean=0)=>`<g transform="rotate(${lean} ${x} ${y})">${[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<rect x="${x-w/2+c*(w/5)+(r%2?w/10:0)}" y="${y-h+r*(h/4)}" width="${w/5-2}" height="${h/4-2}" fill="#c6a57d"/>`).join('')).join('')}</g>`;
+const calf=(x,y,s=1)=>T(x,y,s,`<rect x="-30" y="-22" width="60" height="30" fill="#8b6a47"/><path d="M-22 -30 H24 Q30 -30 30 -24 V-46 Q30 -52 24 -50 L14 -46 Q16 -56 24 -60 L30 -56 L36 -62 L40 -52 L34 -44 L30 -30 H-22 Q-28 -30 -28 -36 V-40 Q-28 -46 -22 -46 H10 L16 -40 L24 -46" fill="none"/><ellipse cx="-2" cy="-38" rx="26" ry="12" fill="#e8b93f"/><circle cx="24" cy="-46" r="9" fill="#e8b93f"/><path d="M20 -54 l-4 -6 M28 -54 l4 -6" stroke="#c99a2e" stroke-width="2.5"/>${[-22,-10,6,16].map(v=>`<rect x="${v}" y="-30" width="5" height="10" fill="#d4a530"/>`).join('')}`);
+const shirt=(x,y,s=1)=>T(x,y,s,`<path d="M-14 -60 L-40 -50 L-50 -26 L-34 -20 L-28 -34 L-28 0 L28 0 L28 -34 L34 -20 L50 -26 L40 -50 L14 -60 Q0 -50 -14 -60Z" fill="#f4efe3" stroke="#d5c8ad" stroke-width="2"/>`);
+const woodRope=(x,y,s=1)=>T(x,y,s,`${[-18,-10,-2,6,14].map((v,i)=>`<rect x="${v}" y="${-46+i%2*4}" width="7" height="46" rx="3" fill="#8a5a33" transform="rotate(${(i-2)*5} ${v} 0)"/>`).join('')}<path d="M-24 -30 Q0 -22 24 -30 M-24 -14 Q0 -6 24 -14" stroke="#c9a46a" stroke-width="4" fill="none"/><path d="M24 -14 Q40 -4 36 12 Q30 24 44 30" stroke="#c9a46a" stroke-width="3" fill="none"/>`);
+const rain=(n=40,c='#c9dbe8')=>{let o='';for(let i=0;i<n;i++){const x=(i*37)%360,y=(i*53)%150;o+=`<path d="M${x} ${y} l-5 14" stroke="${c}" stroke-width="1.6" opacity=".8"/>`}return o};
+const town=(x,y,s=1)=>T(x,y,s,[[-50,26],[-20,38],[12,30],[40,22]].map(([a,h])=>`<rect x="${a}" y="${-h}" width="26" height="${h}" fill="#b89a74"/><rect x="${a+9}" y="${-12}" width="8" height="12" fill="#5b4633"/>`).join(''));
+const sceneBox=(inner,alt)=>`<svg viewBox="0 0 360 200" role="img" aria-label="${alt}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+/* id: [العنوان, [[سورة,آية], ...], المشهد] — الآية الأولى هي الآية التي تظهر تحت الرسمة */
+const S={
+ adam:['الجنة والشجرة',[[2,35],[7,19],[20,120]],()=>sky('day')+ground(158,'#8fbf77')+tree(70,160,1.1,'#5f9a5c')+tree(300,162,.9,'#5f9a5c')+tree(185,162,1.6,'#3f7d4a')+`<circle cx="176" cy="92" r="4" fill="#c0392b"/><circle cx="196" cy="100" r="4" fill="#c0392b"/>`+`<path d="M0 178 Q180 166 360 180" stroke="${G.sea2}" stroke-width="6" fill="none" opacity=".7"/>`],
+ cow:['بقرة بني إسرائيل',[[2,69],[2,67]],()=>sky('day')+ground(150,'#cdb77f')+mountains(150,'#b9a27d','#a08a68')+cow(180,170,1.6,1.05,'#e0b53a')+`<path d="M0 150 H360" stroke="#b39c6c"/>`],
+ talut:['النهر وجيش طالوت',[[2,249]],()=>sky('day')+ground(140,'#cdb77f')+`<path d="M0 158 Q120 146 200 160 T360 154 V178 Q240 172 160 182 T0 176Z" fill="${G.sea2}"/>`+tent(60,140,1)+tent(110,138,.8)+tent(280,142,1)+`<path d="M160 140 V100 M200 140 V96" stroke="#5a4633" stroke-width="2"/><path d="M160 100 l18 6 l-18 6Z M200 96 l18 6 l-18 6Z" fill="#8a1f1f"/>`],
+ birds4:['الطير الأربعة على الجبال',[[2,260]],()=>sky('dawn')+mountains(170,'#a08a6a','#8b765a')+bird(50,108,2.2)+bird(140,92,2.2)+bird(250,104,2.2)+bird(328,116,2.2)+`<circle cx="180" cy="40" r="3" fill="#fff" opacity=".7"/>`],
+ mihrab:['رزق مريم في المحراب',[[3,37]],()=>`<rect width="360" height="200" fill="#efe3c8"/><rect y="170" width="360" height="30" fill="#c7ad84"/>`+mihrab(180,172,1.15)+`<circle cx="60" cy="60" r="3" fill="${G.gold}"/><circle cx="300" cy="60" r="3" fill="${G.gold}"/>`],
+ crow:['الغراب يبحث في الأرض',[[5,31]],()=>sky('dusk')+dunes(150,'#c8a56a','#b48f55')+crow(170,176,2)],
+ table:['المائدة من السماء',[[5,114],[5,112]],()=>sky('dawn')+`<path d="M180 0 L120 130 H240Z" fill="#fff6d8" opacity=".28"/><path d="M180 0 L150 130 H210Z" fill="#fff6d8" opacity=".3"/>`+ground(165,'#cdb77f')+table(180,170,1.5)],
+ ibrahimSky:['الكوكب والقمر والشمس',[[6,76],[6,77],[6,78]],()=>sky('night')+stars(40,7)+`<circle cx="70" cy="40" r="4" fill="#fff"/>`+moon(180,56,16)+`<path d="M250 200 A70 70 0 0 1 390 200Z" fill="#f2b04f" opacity=".85"/>`+`<path d="M0 170 H360 V200 H0Z" fill="#0a1626"/>`],
+ naqa:['ناقة الله وسقياها',[[91,13],[7,73],[11,64],[26,155],[54,27]],()=>sky('day')+rockHouses(290,160,.9)+ground(158,'#d9b377')+`<ellipse cx="90" cy="172" rx="40" ry="8" fill="${G.sea2}"/>`+camel(150,176,1.8,true,'#c8955a')],
+ ruins:['إرم ذات العماد وثمود',[[89,7],[89,6],[89,9]],()=>sky('dusk')+dunes(160)+column(60,170,110)+column(110,170,120)+column(160,170,100)+`<rect x="40" y="52" width="140" height="10" fill="#c4ab83"/>`+rockHouses(285,170,.95)],
+ ark:['سفينة نوح في الموج',[[11,42],[11,37],[11,44],[54,11],[23,27],[29,14],[26,119]],()=>sky('storm')+rain(50)+waves(150,'#2c5c79',14)+ark(180,142,1.3)+waves(170,G.sea,10)+waves(188,'#244c66',8)],
+ sea:['البحر ينفلق',[[26,63],[20,77],[2,50],[10,90],[44,24]],()=>sky('dawn')+`<path d="M0 60 Q70 50 140 64 L150 200 H0Z" fill="${G.sea}"/><path d="M360 60 Q290 50 220 64 L210 200 H360Z" fill="${G.sea}"/><path d="M140 64 Q130 130 150 200 M220 64 Q230 130 210 200" stroke="${G.foam}" stroke-width="5" fill="none"/><path d="M150 200 Q160 120 180 90 Q200 120 210 200Z" fill="#d9c08a"/>`+`<path d="M0 90 Q70 80 140 94 M360 90 Q290 80 220 94 M0 130 Q70 120 135 134 M360 130 Q290 120 225 134" stroke="${G.sea2}" stroke-width="4" fill="none"/>`],
+ whale:['الحوت في ظلمات البحر',[[37,142],[21,87],[68,48],[37,145]],()=>`<rect width="360" height="200" fill="#0d2438"/>`+waves(40,'#123451',6)+waves(70,'#0f2d46',6)+whale(170,120,1.3)+`<circle cx="60" cy="160" r="3" fill="#8fb3c9" opacity=".6"/><circle cx="300" cy="90" r="2" fill="#8fb3c9" opacity=".6"/><circle cx="280" cy="150" r="3" fill="#8fb3c9" opacity=".5"/>`],
+ fireCool:['النار بردًا وسلامًا',[[21,69],[29,24],[37,97]],()=>sky('dusk')+ground(160,'#cdb77f')+fire(120,170,2.4)+`<path d="M180 180 Q200 130 240 150" stroke="#9fd3ea" stroke-width="4" fill="none" opacity=".8"/>`+tree(260,172,.8,'#6aa56f')+`<path d="M220 172 q8 -16 16 0 M300 172 q8 -16 16 0" fill="#8fbf77"/>`+palm(320,172,.6)],
+ stars11:['أحد عشر كوكبًا والشمس والقمر',[[12,4]],()=>sky('night')+[...Array(11)].map((_,i)=>{const a=Math.PI*(0.1+0.8*i/10);return `<path d="M${180-140*Math.cos(a)} ${150-120*Math.sin(a)} l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z" fill="#f6e7b5"/>`}).join('')+sun(150,150,14,'#f5b94a')+moon(212,150,12)+`<rect y="176" width="360" height="24" fill="#0a1626"/>`],
+ well:['غيابة الجب',[[12,10],[12,19],[12,15]],()=>sky('day')+dunes(150)+well(180,176,1.5)+camel(320,150,.55,true)+camel(290,152,.5,true)],
+ cows7:['سبع بقرات سمان وسبع عجاف',[[12,43],[12,46]],()=>`<rect width="360" height="200" fill="#ecdcbc"/><rect y="94" width="360" height="3" fill="#c7ad84"/>`+[0,1,2,3,4,5,6].map(i=>cow(28+i*48,88,.62,1.15,'#c98f4f')).join('')+[0,1,2,3,4,5,6].map(i=>cow(28+i*48,140,.62,.6,'#a89174')).join('')+[0,1,2,3,4,5,6].map(i=>ear(20+i*12,196,.9)).join('')+[0,1,2,3,4,5,6].map(i=>ear(256+i*12,196,.9,'#b8a17a')).join('')],
+ shirt:['القميص',[[12,93],[12,96]],()=>`<rect width="360" height="200" fill="#e9dcc3"/><circle cx="180" cy="100" r="80" fill="#fff8e6"/>`+shirt(180,148,1.5)],
+ cave:['أصحاب الكهف وكلبهم',[[18,18],[18,9],[18,17],[18,25]],()=>sky('night')+stars(30,11,80)+moon(300,40,12)+cave(170,180,1.5)+ground(178,'#6b5a45')+dog(178,186,1.7)],
+ gardens:['الجنتان',[[18,32],[18,33]],()=>sky('day')+ground(150,'#8fbf77')+`<path d="M160 150 Q170 175 150 200 H210 Q190 175 200 150Z" fill="${G.sea2}"/>`+palm(40,170,.8)+palm(100,168,.9)+tree(70,190,.7)+palm(260,168,.9)+palm(320,170,.8)+tree(290,190,.7)+[20,50,80,110,250,280,310,340].map(v=>`<path d="M${v} 190 q6 -14 12 0" fill="#7a4fa0"/>`).join('')],
+ khidr:['السفينة والجدار',[[18,71],[18,77],[18,79],[18,82]],()=>sky('day')+waves(140,G.sea2,6)+boat(90,150,1.1,true)+ground(150,G.sand).replace('y="150" width="360"','x="190" y="120" width="170"')+wall(280,120,110,60,-6)],
+ barrier:['السدّ من زُبَر الحديد',[[18,96],[18,94],[18,97]],()=>sky('dusk')+`<path d="M0 200 L0 60 L70 30 L130 80 L130 200Z" fill="#8b765a"/><path d="M360 200 L360 60 L290 30 L230 80 L230 200Z" fill="#8b765a"/>`+`<rect x="128" y="70" width="104" height="130" fill="#5a5f66"/>`+[0,1,2,3,4,5].map(r=>`<path d="M128 ${80+r*20} H232" stroke="#3f444a" stroke-width="2"/>`).join('')+`<rect x="128" y="64" width="104" height="10" fill="#d9822b" opacity=".9"/><rect x="128" y="64" width="104" height="4" fill="#fcc419"/>`],
+ sunsetSpring:['مغرب الشمس',[[18,86]],()=>sky('dusk')+sun(180,150,26,'#f08a3a')+`<rect y="150" width="360" height="50" fill="#4a3b2a"/><ellipse cx="180" cy="160" rx="120" ry="12" fill="#6e5333"/>`+reeds(40,160,4)+reeds(300,160,4)],
+ palm:['النخلة والجدول',[[19,25],[19,24],[19,23]],()=>sky('day')+dunes(150)+`<path d="M0 185 Q120 170 200 186 T360 180" stroke="${G.sea2}" stroke-width="8" fill="none"/>`+palm(180,176,1.7)+[0,1,2,3].map(i=>`<circle cx="${170+i*8}" cy="${130+i*12}" r="3.5" fill="#9a5628"/>`).join('')],
+ tuwa:['النار في الوادي المقدس طوى',[[20,10],[79,16],[28,29],[27,7]],()=>sky('night')+stars(35,5,90)+mountains(170,'#3d3a44','#2c2a33')+fire(250,150,.9)+`<circle cx="250" cy="140" r="26" fill="#fcc419" opacity=".15"/>`+ground(168,'#2a2620')],
+ basket:['التابوت في اليم',[[28,7],[20,39]],()=>sky('day')+`<rect y="120" width="360" height="80" fill="${G.sea2}"/>`+waves(125,G.sea,4)+reeds(20,150,6)+reeds(300,150,6)+basket(170,148,1.6)+palm(80,122,.6)+palm(270,122,.5)],
+ calf:['العجل الذهبي',[[20,88],[7,148],[2,51]],()=>sky('dusk')+dunes(160)+calf(180,160,1.6)],
+ ants:['وادي النمل',[[27,18]],()=>sky('day')+ground(110,'#d2b27a')+[...Array(18)].map((_,i)=>ant(30+(i*53)%300,130+(i*29)%60,1.5)).join('')+`<ellipse cx="180" cy="190" rx="30" ry="8" fill="#7a5d3a"/>`],
+ hoopoe:['الهدهد وعرش سبأ',[[27,23],[27,20],[27,22],[27,38]],()=>sky('day')+ground(160,'#cdb77f')+throne(250,162,1.2)+palm(60,162,.7)+hoopoe(120,120,1.5)],
+ saba:['سيل العرم',[[34,16],[34,15]],()=>sky('storm')+mountains(150,'#8b765a','#6f5d47')+damWall(160,150,true)+ground(190,'#8fbf77')+tree(300,190,.6,'#6aa56f')],
+ ram:['الفداء',[[37,107]],()=>sky('dawn')+mountains(160,'#b9a27d','#a08a68')+ground(160,'#cdb77f')+ram(180,176,1.7)],
+ lut:['قرية قوم لوط',[[11,82],[15,74],[26,173]],()=>sky('storm')+[...Array(18)].map((_,i)=>pebble((i*43)%350+6,(i*29)%120+10,3)).join('')+ground(160,'#5b4a3a')+`<g transform="translate(180 110) scale(1 -1)">`+town(0,0,1.3)+`</g>`],
+ qarun:['الخسف بقارون وداره',[[28,81],[28,76]],()=>sky('storm')+`<path d="M0 150 H360 V200 H0Z" fill="#6b5640"/><path d="M110 150 L140 200 H230 L260 150Z" fill="#2b2119"/>`+`<g transform="rotate(8 180 160)"><rect x="140" y="110" width="80" height="60" fill="${G.gold}"/><path d="M134 110 L180 86 L226 110Z" fill="#b8892c"/><rect x="170" y="140" width="20" height="30" fill="#7a5a12"/></g>`],
+ ahzab:['الريح على الأحزاب',[[33,9]],()=>sky('storm')+ground(160,'#cdb77f')+tent(70,162,1.3,'#cbb892')+`<g transform="rotate(-18 190 160)">`+tent(190,162,1.3,'#cbb892')+`</g>`+tent(300,162,1.1,'#cbb892')+[20,60,100,140].map(v=>`<path d="M0 ${v} Q120 ${v-14} 360 ${v+6}" stroke="#e2e6ea" stroke-width="2" fill="none" opacity=".7"/>`).join('')],
+ hijra:['الغار',[[9,40]],()=>sky('night')+stars(40,21,90)+moon(70,40,12)+cave(200,190,1.3,'#5c4a3a')+ground(188,'#3d3128')],
+ isra:['الإسراء ليلًا',[[17,1]],()=>sky('night')+stars(60,13,120)+moon(290,44,14)+ground(176,'#0a1626')+mosque(120,176,1)+mosque(250,176,.8,'#1c2a42')],
+ fil:['أصحاب الفيل والطير الأبابيل',[[105,3],[105,1],[105,4]],()=>sky('day')+dunes(155)+elephant(110,170,1.3)+elephant(200,176,.9)+kaaba(310,166,.8)+[[60,40],[120,30],[180,46],[240,34],[300,48],[90,70],[210,72]].map(([a,b])=>bird(a,b,1.2)+pebble(a,b+12,1.8)).join('')+[[70,80],[130,70],[190,92],[250,86]].map(([a,b])=>pebble(a,b,1.8)).join('')],
+ caravan:['رحلة الشتاء والصيف',[[106,2],[106,3]],()=>sky('day')+`<path d="M0 0 H180 V200 H0Z" fill="#c7d7e6" opacity=".6"/>`+mountains(140,'#b0bccb','#95a4b6')+`<path d="M40 88 l10 -12 l10 12Z M150 80 l10 -12 l10 12Z" fill="#fff"/>`+sun(300,40,16)+dunes(160)+camel(80,180,.7,true)+camel(130,182,.7,true)+camel(180,184,.7,true)+camel(230,182,.7,true)+kaaba(320,178,.6)],
+ masad:['حبل من مسد والحطب',[[111,5],[111,4]],()=>`<rect width="360" height="200" fill="#ece0c8"/>`+fire(120,172,1.6)+woodRope(220,176,1.5)+ground(176,'#c7ad84')],
+ ukhdud:['أصحاب الأخدود',[[85,4],[85,5]],()=>sky('night')+stars(30,17,80)+ground(120,'#3a2f26')+`<path d="M30 150 Q180 130 330 150 Q180 170 30 150Z" fill="#1a120d"/>`+[60,110,160,210,260,300].map(v=>fire(v,152,.7)).join('')],
+ nuhSurah:['الطوفان',[[71,25],[71,26]],()=>sky('storm')+rain(60)+waves(120,'#2c5c79',12)+waves(150,G.sea,10)+waves(178,'#244c66',8)],
+};
+const ORDER=Object.keys(S);
+function render(id){const s=S[id];if(!s)return '';return sceneBox(s[2](),s[0])}
+return{S,ORDER,render};
+})();
+
 /* يقين — آية اليوم، اختبر معلوماتك، دروس قصيرة كل يوم، وبيانات الويدجت
    يعتمد على الدوال العامة في app.js: $, st, ar, esc, toast, META, loadQ, Q, pageOf, juzOf, getTafsir, playOneAyah, startMemo, dkey, place, times */
 (function(){
@@ -1036,51 +1138,104 @@ function showResult(){const N=QZ.list.length,s=qs();s.done++;s.right+=QZ.right;s
 $('qzDay').onclick=()=>startQuiz(true);$('qzRand').onclick=()=>startQuiz(false);
 $('qzClose').onclick=()=>{QZ=null;drawQuiz()};
 
-/* ================= دروس قصيرة كل يوم: رحلة جزء عمّ ================= */
-const PATH=[1,114,113,112,111,110,109,108,107,106,105,104,103,102,101,100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,83,82,81,80,79,78];
-const mins=s=>Math.max(5,Math.round(sCount(s)*0.6+4));
+/* ================= دروس قصيرة كل يوم: جزء عمّ ثم صفحة كل يوم حتى الختم ================= */
+const JA=[1,114,113,112,111,110,109,108,107,106,105,104,103,102,101,100,99,98,97,96,95,94,93,92,91,90,89,88,87,86,85,84,83,82,81,80,79,78];
+// جزء عمّ سورةً سورة، ثم الصفحات ٢–٥٨١ (الفاتحة صفحة ١ وجزء عمّ من ٥٨٢ مغطّيين فوق)
+const PATH=JA.map(s=>({k:String(s),s})).concat(Array.from({length:580},(_,i)=>({k:'p'+(i+2),p:i+2})));
+const itemAyahs=it=>it.s?Array.from({length:sCount(it.s)},(_,i)=>[it.s,i]):ayahsOf(it.p);
+const mins=it=>{const n=it.s?sCount(it.s):ayahsOf(it.p).length;return Math.max(5,Math.round(n*(it.s?0.6:0.5)+4))};
+function itemTitle(it){if(it.s)return 'سورة '+sName(it.s);
+  const L=ayahsOf(it.p),ss=[...new Set(L.map(x=>x[0]))];
+  const part=ss.map(s=>{const a=L.filter(x=>x[0]===s);return `${sName(s)} ${ar(a[0][1]+1)}–${ar(a[a.length-1][1]+1)}`}).join(' · ');
+  return `صفحة ${ar(it.p)}: ${part}`}
+let STIDX=null;
+function storyIndex(){if(STIDX)return STIDX;STIDX={};
+  for(const id of SC.ORDER){const[t,refs]=SC.S[id];
+    for(const[s,a]of refs){if(s>META.length||a>sCount(s))continue;const p=pageOf(s,a-1),key=JA.includes(s)&&(s===1||p>=582)?String(s):'p'+p;
+      const L=STIDX[key]||(STIDX[key]=[]);if(!L.some(x=>x.id===id))L.push({id,t,ref:[s,a-1]})}}
+  return STIDX}
+const storiesOf=it=>storyIndex()[it.k]||[];
 function ls(){return st.get('lessons',{done:{},days:[]})}
-function lessonState(k){const L=ls(),s=PATH[k];if(L.done[s])return 'done';if(k===0)return 'open';
-  const prev=L.done[PATH[k-1]];if(!prev)return 'locked';return prev===dkey()?'tomorrow':'open'}
+function lessonState(k){const L=ls(),it=PATH[k];if(L.done[it.k])return 'done';if(k===0)return 'open';
+  const prev=L.done[PATH[k-1].k];if(!prev)return 'locked';return prev===dkey()?'tomorrow':'open'}
 function streak(){const L=ls(),set=new Set(L.days);let n=0,d=new Date();if(!set.has(dkey(d)))d=addDays(d,-1);while(set.has(dkey(d))){n++;d=addDays(d,-1)}return n}
-function todayLesson(){for(let k=0;k<PATH.length;k++){const x=lessonState(k);if(x!=='done')return{k,state:x}}return null}
+function todayLesson(){const L=ls();for(let k=0;k<PATH.length;k++){if(!L.done[PATH[k].k])return{k,state:lessonState(k)}}return null}
 function drawLearn(){
-  const L=ls(),n=Object.keys(L.done).length,t=todayLesson();
+  const L=ls(),n=PATH.filter(x=>L.done[x.k]).length,t=todayLesson();
   $('lnStreak').textContent=ar(streak());$('lnProg').textContent=`${ar(n)} من ${ar(PATH.length)} درس`;$('lnBar').style.width=(n/PATH.length*100)+'%';
-  $('lnList').innerHTML=PATH.map((s,k)=>{const x=lessonState(k);
-    return `<a class="ln ${x}" ${x==='open'||x==='done'?`href="#lesson-${k+1}"`:''}><span class="lnd">${x==='done'?'✓':ar(k+1)}</span><span class="lnt"><b>اليوم ${ar(k+1)}: سورة ${esc(sName(s))}</b><small>${x==='locked'?'🔒 يتفتح بعد الدرس اللي قبله':x==='tomorrow'?'🔒 يتفتح بكرة إن شاء الله':x==='done'?'خلّصته — تقدر تراجعه':`${ar(sCount(s))} آيات · حوالي ${ar(mins(s))} دقيقة`}</small></span></a>`}).join('');
-  if(t){const a=document.querySelector(`#lnList .ln:nth-child(${t.k+1})`);if(a)a.classList.add('cur')}
+  let lastJ=0,h='<div class="lnh">رحلة جزء عمّ</div>';
+  PATH.forEach((it,k)=>{
+    if(it.p){const j=juzOf(...ayahsOf(it.p)[0]);if(j!==lastJ){lastJ=j;h+=`<div class="lnh">الجزء ${ar(j)}${j===1?' — صفحة كل يوم':''}</div>`}}
+    const x=t&&t.k===k?t.state:(L.done[it.k]?'done':(t&&k<t.k?'open':'locked'));const sto=storiesOf(it);
+    h+=`<a class="ln ${x}${t&&t.k===k?' cur':''}" ${x==='open'||x==='done'?`href="#lesson-${k+1}"`:''}><span class="lnd">${x==='done'?'✓':ar(k+1)}</span><span class="lnt"><b>اليوم ${ar(k+1)}: ${esc(itemTitle(it))}</b><small>${x==='locked'?'🔒 يتفتح بعد الدرس اللي قبله':x==='tomorrow'?'🔒 يتفتح بكرة إن شاء الله':x==='done'?'خلّصته — تقدر تراجعه':`حوالي ${ar(mins(it))} دقيقة`}${sto.length?` · 📖 ${esc(sto.map(z=>z.t).join('، '))}`:''}</small></span></a>`});
+  $('lnList').innerHTML=h;
+  const c=$('lnList').querySelector('.ln.cur');if(c&&t&&t.k>3)setTimeout(()=>c.scrollIntoView({block:'center'}),50);
+}
+/* مشغّل الدرس: يقرأ الآيات بالترتيب من غير تكرار */
+const LA=new Audio();LA.preload='auto';let LQ=[],LI=0;
+function lpHL(){document.querySelectorAll('.lsa .ay.playing').forEach(x=>x.classList.remove('playing'));const q=LQ[LI];if(!q)return;
+  const el=document.querySelector(`.lsa .ay[data-s="${q[0]}"][data-i="${q[1]}"]`);if(el){el.classList.add('playing');el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function lpBtn(){const b=$('lsPlay');if(b)b.textContent=LQ.length?'■ إيقاف':'▶ اسمع الدرس'}
+function lpPlay(list){lpStop();try{qa.pause()}catch(e){}try{if(M.on)stopMemo()}catch(e){}LQ=list;LI=0;lpGo()}
+function lpGo(){if(LI>=LQ.length){lpStop();return}const[s,i]=LQ[LI];LA.src=ayahUrl(MS.rec,s,i);LA.play().catch(()=>{toast('تعذّر تشغيل الصوت — اتأكد من النت');lpStop()});lpHL();lpBtn()}
+function lpStop(){LA.pause();LQ=[];LI=0;lpHL();lpBtn()}
+LA.addEventListener('ended',()=>{LI++;lpGo()});
+addEventListener('hashchange',()=>{if(view()!=='lesson'&&LQ.length)lpStop()});
+function qCompleteFrom(r,cands,label){
+  cands=cands.filter(([s,i])=>Q[s-1][3][i].split(' ').length>=6);if(!cands.length)return null;
+  const[s,i]=pick(cands,r),w=Q[s-1][3][i].split(' '),cut=Math.max(3,Math.min(w.length-3,Math.floor(w.length/2)));
+  const end=(ws,k)=>ws.slice(k,k+6).join(' ')+(ws.length>k+6?' …':'');const rest=end(w,cut),others=[];
+  const pool=shuffle(Array.from({length:sCount(s)},(_,x)=>[s,x]).concat(cands),r);
+  for(const[ss,ii]of pool){const ow=Q[ss-1][3][ii].split(' ');if(ow.length<6)continue;const t=end(ow,Math.min(ow.length-3,Math.floor(ow.length/2)));if(t!==rest&&!others.includes(t))others.push(t);if(others.length===3)break}
+  if(others.length<3)return null;
+  return{t:'mc',q:label||`أكمل الآية من سورة ${sName(s)}:`,qa:w.slice(0,cut).join(' ')+' …',a:rest,w:others,key:s+':'+i};
 }
 async function openLesson(k){
-  const s=PATH[k];if(s==null){location.replace('#learn');return}
+  const it=PATH[k];if(!it){location.replace('#learn');return}
   const x=lessonState(k);if(x==='locked'||x==='tomorrow'){toast(x==='tomorrow'?'الدرس ده هيتفتح بكرة إن شاء الله':'خلّص الدرس اللي قبله الأول');location.replace('#learn');return}
-  $('lsT').textContent=`اليوم ${ar(k+1)}: سورة ${sName(s)}`;$('lsM').textContent=`${ar(sCount(s))} آيات · حوالي ${ar(mins(s))} دقيقة · ${META[s-1][1]==='k'?'مكية':'مدنية'}`;
+  lpStop();
+  $('lsT').textContent=`اليوم ${ar(k+1)}: ${itemTitle(it)}`;
+  const ss0=it.s?[it.s]:[...new Set(ayahsOf(it.p).map(z=>z[0]))];
+  $('lsM').textContent=`${(n=>ar(n)+(n>=3&&n<=10?' آيات':' آية'))(it.s?sCount(it.s):ayahsOf(it.p).length)} · حوالي ${ar(mins(it))} دقيقة · ${ss0.map(s=>META[s-1][1]==='k'?'مكية':'مدنية').filter((v,i,a)=>a.indexOf(v)===i).join(' و')}`;
   $('lsBody').innerHTML='<div class="loading">جارٍ التحميل…</div>';$('lsQ').innerHTML='';$('lsDone').hidden=true;
   let q;try{q=await loadQ()}catch(e){$('lsBody').innerHTML='<div class="loading">تعذّر تحميل المصحف</div>';return}
-  const V=q[s-1][3];
-  $('lsBody').innerHTML=`<div class="lsa q">${s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}${V.map((v,i)=>`<span class="ay" data-s="${s}" data-i="${i}">${esc(v)}<span class="an">${ar(i+1)}</span></span> `).join('')}</div>
-    <div class="lsbtns"><button class="qbtn" id="lsPlay">▶ اسمع السورة</button><a class="qbtn sec" href="#page-${pageOf(s,0)}">افتحها في المصحف</a></div>
+  const list=itemAyahs(it);let html='',open=false;
+  for(const[s,a]of list){
+    if(a===0){if(open){html+='</div>';open=false}html+=`<div class="sname"><span>سورة ${esc(sName(s))}</span></div>${s!==1&&s!==9?'<div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>':''}`}
+    if(!open){html+='<div class="text">';open=true}
+    html+=`<span class="ay" data-s="${s}" data-i="${a}">${esc(q[s-1][3][a])}<span class="an">${ar(a+1)}</span></span> `}
+  if(open)html+='</div>';
+  $('lsBody').innerHTML=`<div class="lsa q mushaf">${html}</div>
+    <div class="lsbtns"><button class="qbtn" id="lsPlay">▶ اسمع الدرس</button><a class="qbtn sec" href="#page-${it.p||pageOf(it.s,0)}">افتحها في المصحف</a></div>
+    <div id="lsStory"></div>
     <h3>المعنى — التفسير الميسر</h3><div id="lsTf" class="lstf"><div class="loading">جارٍ تحميل التفسير…</div></div>`;
-  $('lsPlay').onclick=()=>startMemo(s,0,V.length-1);
-  $('lsBody').querySelectorAll('.ay').forEach(el=>el.onclick=()=>playOneAyah(s,+el.dataset.i));
-  getTafsir(s).then(tf=>{$('lsTf').innerHTML=tf.map((t,i)=>`<p><b>${ar(i+1)}</b> ${esc(t)}</p>`).join('')}).catch(()=>{$('lsTf').innerHTML=`<p class="note">${TFERR}</p>`});
-  // سؤالين من السورة نفسها
-  const r=seeded(s*101),qs2=[qComplete(r,s),qCount(r,s)].filter(Boolean);
+  $('lsPlay').onclick=()=>{if(LQ.length)lpStop();else lpPlay(list)};
+  $('lsBody').querySelectorAll('.ay').forEach(el=>el.onclick=()=>lpPlay([[+el.dataset.s,+el.dataset.i]]));
+  // القصص: رسومات رمزية بلا أشخاص
+  const sto=storiesOf(it);
+  if(sto.length)$('lsStory').innerHTML='<h3>📖 من قصص القرآن</h3>'+sto.map(z=>`<figure class="story">${SC.render(z.id)}<figcaption><b>${esc(z.t)}</b><span class="q">${esc(q[z.ref[0]-1][3][z.ref[1]])}</span><small>سورة ${esc(sName(z.ref[0]))} · الآية ${ar(z.ref[1]+1)}</small></figcaption></figure>`).join('')+'<p class="note">الرسومات رمزية للمكان والأحداث فقط، بدون تصوير للأنبياء أو الملائكة أو الناس.</p>';
+  Promise.all(ss0.map(s=>getTafsir(s).then(tf=>[s,tf]))).then(rs=>{const M2=new Map(rs);
+    $('lsTf').innerHTML=list.map(([s,a])=>`<p><b>${ss0.length>1?esc(sName(s))+' ':''}${ar(a+1)}</b> ${esc((M2.get(s)||[])[a]||'')}</p>`).join('')}).catch(()=>{$('lsTf').innerHTML=`<p class="note">${TFERR}</p>`});
+  // سؤالين من الدرس نفسه
+  const r=seeded(k*101+7);let qs2=[];
+  const a1=qCompleteFrom(r,list);if(a1)qs2.push(a1);
+  const a2=qCompleteFrom(r,list.filter(([s,i])=>!a1||a1.key!==s+':'+i));if(a2)qs2.push(a2);
+  if(qs2.length<2)qs2.push(qCount(r,ss0[0]));
   let right=0,answered=0;
-  $('lsQ').innerHTML='<h3>سؤالين سريعين</h3>'+qs2.map((qq,n)=>{const o=shuffle([qq.a,...qq.w],seeded(s*7+n));qq._o=o;
-    return `<div class="card lsqq" data-n="${n}"><p><b>${esc(qq.q)}</b>${qq.qa?`<br><span class="q">${esc(qq.qa)}</span>`:''}</p><div class="qzo${qq.qa?' qv':''}">${o.map((x,i)=>`<button class="qo" data-i="${i}"><span class="qt">${esc(x)}</span><i></i></button>`).join('')}</div></div>`}).join('');
+  $('lsQ').innerHTML='<h3>سؤالين سريعين</h3>'+qs2.map((qq,n)=>{const o=shuffle([qq.a,...qq.w],seeded(k*7+n));qq._o=o;
+    return `<div class="card lsqq" data-n="${n}"><p><b>${esc(qq.q)}</b>${qq.qa?`<br><span class="q">${esc(qq.qa)}</span>`:''}</p><div class="qzo${qq.qa?' qv':''}">${o.map((x2,i)=>`<button class="qo" data-i="${i}"><span class="qt">${esc(x2)}</span><i></i></button>`).join('')}</div></div>`}).join('');
   $('lsQ').querySelectorAll('.lsqq').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('.qo');if(!b||c.dataset.ok)return;const qq=qs2[+c.dataset.n],o=qq._o[+b.dataset.i],ok=o===qq.a;c.dataset.ok=1;answered++;if(ok)right++;
-    c.querySelectorAll('.qo').forEach((x,i)=>{const isA=qq._o[i]===qq.a;x.classList.toggle('ok',isA);if(x===b&&!ok)x.classList.add('bad');x.querySelector('i').textContent=isA?'✓':(x===b?'✗':'')});
+    c.querySelectorAll('.qo').forEach((x2,i)=>{const isA=qq._o[i]===qq.a;x2.classList.toggle('ok',isA);if(x2===b&&!ok)x2.classList.add('bad');x2.querySelector('i').textContent=isA?'✓':(x2===b?'✗':'')});
     if(answered===qs2.length){$('lsDone').hidden=false;$('lsDoneT').textContent=`جاوبت ${ar(right)} من ${ar(qs2.length)} صح`}}));
-  const L=ls();if(L.done[s]){$('lsDone').hidden=false;$('lsDoneT').textContent='خلّصت الدرس ده قبل كده';}
-  $('lsFin').onclick=()=>{const L2=ls();const first=!L2.done[s];L2.done[s]=L2.done[s]||dkey();if(!L2.days.includes(dkey()))L2.days.push(dkey());if(L2.days.length>400)L2.days=L2.days.slice(-400);st.set('lessons',L2);
-    toast(first?`أحسنت! ⚡ استمرارك ${ar(streak())} يوم — الدرس الجاي بكرة إن شاء الله`:'تمت المراجعة');location.hash='#learn'};
+  const L=ls();if(L.done[it.k]){$('lsDone').hidden=false;$('lsDoneT').textContent='خلّصت الدرس ده قبل كده';}
+  $('lsFin').onclick=()=>{const L2=ls();const first=!L2.done[it.k];L2.done[it.k]=L2.done[it.k]||dkey();if(!L2.days.includes(dkey()))L2.days.push(dkey());if(L2.days.length>400)L2.days=L2.days.slice(-400);st.set('lessons',L2);
+    lpStop();toast(first?`أحسنت! ⚡ استمرارك ${ar(streak())} يوم — الدرس الجاي بكرة إن شاء الله`:'تمت المراجعة');location.hash='#learn'};
 }
 function drawHomeLearn(){const t=todayLesson(),n=streak();
   $('hLnS').textContent=ar(n);
-  if(!t){$('hLnT').textContent='خلّصت رحلة جزء عمّ كلها! ما شاء الله';$('hLn').href='#learn';return}
-  const s=PATH[t.k];$('hLnT').textContent=t.state==='tomorrow'?'درس بكرة: سورة '+sName(s):`اليوم ${ar(t.k+1)}: سورة ${sName(s)}`;
-  $('hLnM').textContent=t.state==='tomorrow'?'خلّصت درس النهارده 👍':`حوالي ${ar(mins(s))} دقيقة`;$('hLn').href=t.state==='open'?`#lesson-${t.k+1}`:'#learn';
+  if(!t){$('hLnT').textContent='ختمت القرآن في رحلة يقين! ما شاء الله';$('hLn').href='#learn';$('hLnM').textContent='';return}
+  const it=PATH[t.k];$('hLnT').textContent=t.state==='tomorrow'?'درس بكرة: '+itemTitle(it):`اليوم ${ar(t.k+1)}: ${itemTitle(it)}`;
+  $('hLnM').textContent=t.state==='tomorrow'?'خلّصت درس النهارده 👍':`حوالي ${ar(mins(it))} دقيقة`+(storiesOf(it).length?' · 📖 فيه قصة':'');$('hLn').href=t.state==='open'?`#lesson-${t.k+1}`:'#learn';
   const qd=qs().days[dkey()];$('hQzM').textContent=qd!=null?`نتيجتك النهارده ${ar(qd)} من ٦`:'٦ أسئلة جديدة النهارده';
 }
 

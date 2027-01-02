@@ -10,7 +10,7 @@ os.makedirs(W('icons'),exist_ok=True); os.makedirs(W('audio'),exist_ok=True)
 open(W('index.html'),'w',encoding='utf-8').write(h)
 TAN=str.maketrans({'\u0657':'\u08f0','\u065e':'\u08f1','\u0656':'\u08f2'})  # open tanween -> code points the Amiri Quran font draws
 open(W('data.js'),'w',encoding='utf-8').write('window.EMBED='+open(S('embed.json'),encoding='utf-8').read().translate(TAN)+';')
-_a=open(S('app.js'),encoding='utf-8').read().rstrip(); assert _a.endswith('}'); open(W('app.js'),'w',encoding='utf-8').write(_a[:-1]+'\n'+open(S('learn.js'),encoding='utf-8').read()+'\n}\n'); (os.path.exists(W('learn.js')) and os.remove(W('learn.js'))); open(W('pages.js'),'w').write('window.PAGES='+open(S('pages.json')).read()+';'); open(W('quran.json'),'w',encoding='utf-8').write(open(S('quran.json'),encoding='utf-8').read().translate(TAN))
+_a=open(S('app.js'),encoding='utf-8').read().rstrip(); assert _a.endswith('}'); open(W('app.js'),'w',encoding='utf-8').write(_a[:-1]+'\n'+open(S('stories.js'),encoding='utf-8').read()+'\n'+open(S('learn.js'),encoding='utf-8').read()+'\n}\n'); (os.path.exists(W('learn.js')) and os.remove(W('learn.js'))); open(W('pages.js'),'w').write('window.PAGES='+open(S('pages.json')).read()+';'); open(W('quran.json'),'w',encoding='utf-8').write(open(S('quran.json'),encoding='utf-8').read().translate(TAN))
 subprocess.run(['npx','esbuild',S('native-src.js'),'--bundle','--minify','--format=iife','--log-level=warning','--outfile='+W('native.js')],check=True,cwd=R)
 # ---- adhan voices: every folder in voices/ becomes a choice in the app ----
 import glob

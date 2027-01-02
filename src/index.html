@@ -581,9 +581,9 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
 .lw{max-width:760px;margin:0 auto;padding:18px;display:grid;gap:14px}
 .lw h2{font:700 30px Amiri,serif;color:var(--goldt)}
 .lhead{display:flex;align-items:center;gap:14px;padding:16px 18px}
-.lhead .st{font:800 30px Tajawal;color:var(--goldt);min-width:70px;text-align:center}
-.lhead .st small{display:block;font:500 13px Tajawal;color:var(--mute)}
-.lhead .pr{flex:1}.pbar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .4s}
+.lhead .lst{font:800 30px Tajawal;color:var(--goldt);min-width:70px;text-align:center}
+.lhead .lst small{display:block;font:500 13px Tajawal;color:var(--mute)}
+.lhead .lpr{flex:1}.pbar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .4s}
 .lnl{display:grid;gap:8px}
 .ln{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
 .lnd{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--soft);flex:none}
@@ -593,8 +593,8 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
 </style>
 <div class="lw">
   <h2>دروس قصيرة كل يوم</h2>
-  <p class="note" style="margin:0">رحلة جزء عمّ: كل يوم سورة — تقراها وتسمعها وتفهم معناها من التفسير الميسر، وبعدين سؤالين. الدرس الجاي بيتفتح تاني يوم.</p>
-  <div class="card lhead"><div class="st">⚡ <span id="lnStreak">٠</span><small>يوم متتالي</small></div><div class="pr"><b id="lnProg"></b><div class="pbar"><i id="lnBar"></i></div></div></div>
+  <p class="note" style="margin:0">رحلة لختم القرآن: تبدأ بجزء عمّ سورة كل يوم، وبعده صفحة كل يوم من البقرة. في كل درس تقرا وتسمع وتفهم المعنى من التفسير الميسر، والقصص معاها رسومات، وبعدين سؤالين. الدرس الجاي بيتفتح تاني يوم.</p>
+  <div class="card lhead"><div class="lst">⚡ <span id="lnStreak">٠</span><small>يوم متتالي</small></div><div class="lpr"><b id="lnProg"></b><div class="pbar"><i id="lnBar"></i></div></div></div>
   <div class="lnl" id="lnList"></div>
 </div>
 </section>
@@ -606,6 +606,12 @@ select,.pset input{min-height:46px;border-radius:12px;border:1px solid var(--lin
 .lstf p{margin:0 0 10px;line-height:1.9}.lstf b{color:var(--goldt)}
 .lsqq{padding:14px 16px}.lsqq p{margin:0 0 10px}.lsqq .q{font-size:22px;line-height:2}
 .lsdone{text-align:center;padding:18px}
+.lsa.mushaf{display:block;max-width:none;box-shadow:none}.lsa .ay.playing{background:#f6e3b0;border-radius:6px}
+.story{margin:10px 0 14px;border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.story svg{display:block;width:100%;height:auto}
+.story figcaption{padding:12px 16px;display:flex;flex-direction:column;gap:6px}.story figcaption b{font:700 20px Amiri,serif;color:var(--goldt)}
+.story figcaption .q{font-size:22px;line-height:2}.story figcaption small{color:var(--mute)}
+.lnh{font:700 18px Amiri,serif;color:var(--goldt);margin:14px 4px 2px;position:sticky;top:64px;background:var(--bg);padding:4px 0;z-index:1}
 </style>
 <div class="lw">
   <a href="#learn" class="note" style="text-decoration:none">→ رجوع للرحلة</a>
